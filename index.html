@@ -237,6 +237,22 @@ tr:hover td{background:#eef4fb}
 <script defer src="/scanner-vault.js?v=dms-workspace-3"></script>
 <script defer src="/scanner-sign.js?v=dms-workspace-3"></script>
 <script defer src="/scanner.js?v=dms-workspace-3"></script>
+<style>
+.asset-register-standalone {max-width:1020px;margin:36px auto;padding:0 18px}
+.asset-register-standalone>a {display:inline-flex;margin-bottom:15px;color:var(--navy);font-weight:700}
+.asset-register-panel {color:var(--text);overflow-wrap:anywhere}
+.asset-register-panel h2 {margin:0 0 3px;color:var(--navy);font-size:23px}
+.asset-register-panel [hidden] {display:none}
+.asset-register-head,.asset-register-search {display:flex;flex-wrap:wrap;align-items:center;gap:10px;justify-content:space-between}
+.asset-register-search {justify-content:flex-start;align-items:end;margin:16px 0}
+.asset-register-search label {display:grid;gap:5px;min-width:170px}
+.asset-register-search label:first-child {flex:1 1 250px}
+.asset-register-search input,.asset-register-search select {border:1px solid var(--border);border-radius:8px;padding:8px 10px;min-height:40px;background:var(--card);color:var(--text)}
+.asset-register-list {padding:0;list-style:none}
+.asset-register-list li {display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-top:1px solid var(--border);padding:12px 0}
+.asset-register-list li>div {flex:1 1 245px;min-width:0}
+.asset-register-list li span {display:block;color:var(--muted);margin-top:4px}
+</style>
 </head>
 <body>
 
@@ -271,6 +287,7 @@ tr:hover td{background:#eef4fb}
           <p>ค้นหาหนังสือและเอกสาร หรือเข้าสู่ระบบเพื่อสแกน จัดเก็บ และลงทะเบียน</p>
           <div class="portal-actions">
             <button class="btn portal-white" onclick="openLogin('scan')">เริ่มสแกนเอกสาร</button>
+            <a class="btn portal-white" href="/asset-register">เอกสารทะเบียนทรัพย์สิน</a>
             <button class="btn portal-clear" onclick="focusPublicSearch()">ค้นหาในคลัง</button>
           </div>
         </div>
@@ -644,7 +661,7 @@ async function doLogin(){
 }
 function doLogout(){
   Swal.fire({title:'ยืนยันออกจากระบบ?',icon:'question',showCancelButton:true,confirmButtonText:'ออกจากระบบ',cancelButtonText:'ยกเลิก',confirmButtonColor:'#1a3f6f'}).then(r=>{
-    if(r.isConfirmed){window.FreshyScanner?.close();SESSION=null;delete document.body.dataset.workspaceView;setSidebar(false);$('appView').classList.remove('show');$('pubView').style.display='block';showPub('home');renderPubDocs()}
+    if(r.isConfirmed){window.FreshyScanner?.close();window.FreshyAssetDocuments?.close();SESSION=null;delete document.body.dataset.workspaceView;setSidebar(false);$('appView').classList.remove('show');$('pubView').style.display='block';showPub('home');renderPubDocs()}
   });
 }
 
@@ -670,6 +687,7 @@ function buildMenu(){
     {sec:'เอกสาร'},
     {id:'dashboard',ic:'▦',label:'แดชบอร์ด',admin:false},
     {id:'docs',ic:'▤',label:isAdmin?'สรุปรายการเอกสารทั้งหมด':'จัดการเอกสารของฉัน',admin:false},
+    {id:'assetRegister',label:'เอกสารทะเบียนทรัพย์สิน',admin:false},
     {sec:'สแกนและลงนาม'},
     ...Object.entries(scannerViews).map(([id,label])=>({id,label,admin:false})),
     {sec:'ทะเบียนพนักงาน'},
@@ -698,6 +716,7 @@ function setSidebar(open){
 function toggleSidebar(){setSidebar(!$('sidebar').classList.contains('open'))}
 async function go(view){
   if(!SESSION)return;
+  if(currentView==='assetRegister')window.FreshyAssetDocuments?.close();
   if(!Object.hasOwn(scannerViews,view))window.FreshyScanner?.close();
   if(currentView===view && $('content').querySelector('.scan-page')) {setSidebar(false);return;}
   currentView=view;
@@ -710,12 +729,13 @@ async function go(view){
   setSidebar(false);
   document.body.dataset.workspaceView=view;
   window.scrollTo(0,0);
-  const T={dashboard:'ภาพรวมงานสารบรรณ',...scannerViews,docs:SESSION.role==='Admin'?'สรุปรายการเอกสารทั้งหมด':'จัดการเอกสารของฉัน',hr:'ระบบทะเบียนพนักงาน — ภาพรวม',hrmgr:'จัดการข้อมูลพนักงาน',hrphoto:'จัดการรูปพนักงาน',hrchart:'กราฟแสดงผล',profile:'แก้ไขข้อมูลส่วนตัว',users:'จัดการผู้ใช้งาน',settings:'ตั้งค่าระบบ'};
+  const T={assetRegister:'เอกสารทะเบียนทรัพย์สิน',dashboard:'ภาพรวมงานสารบรรณ',...scannerViews,docs:SESSION.role==='Admin'?'สรุปรายการเอกสารทั้งหมด':'จัดการเอกสารของฉัน',hr:'ระบบทะเบียนพนักงาน — ภาพรวม',hrmgr:'จัดการข้อมูลพนักงาน',hrphoto:'จัดการรูปพนักงาน',hrchart:'กราฟแสดงผล',profile:'แก้ไขข้อมูลส่วนตัว',users:'จัดการผู้ใช้งาน',settings:'ตั้งค่าระบบ'};
   $('pageTitle').textContent=T[view];
   $('pageTitle').focus({preventScroll:true});
   if(view==='dashboard')renderDashboard();
   else if(Object.hasOwn(scannerViews,view))renderScan(view);
   else if(view==='docs')renderDocs();
+  else if(view==='assetRegister')window.FreshyAssetDocuments.mount($('content'));
   else if(view==='hr')renderHR();
   else if(view==='hrmgr')renderHRMgr();
   else if(view==='hrphoto')renderHRPhoto();
@@ -1377,6 +1397,109 @@ $('modalMask').addEventListener('keydown',event=>{
   updateNet();
   seedLS();
   renderPubDocs();
+})();
+</script>
+<main class="asset-register-standalone" id="assetRegisterStandalone" hidden><a href="/">‹ กลับกองคลังเอกสาร</a><div data-asset-register></div></main>
+<script>
+(() => {
+  const assetOrigin='https://assets.freshywater.in.th';
+  const date=new Intl.DateTimeFormat('th-TH',{dateStyle:'medium',timeStyle:'short',timeZone:'Asia/Bangkok'});
+  let closeView=()=>{};
+
+  function mount(root){
+    closeView();
+    root.innerHTML=`<section class="panel asset-register-panel">
+      <div class="asset-register-head"><div><h2>เอกสารทะเบียนทรัพย์สิน</h2><p>PDF ที่ออกจากทะเบียนและเอกสารสแกนของโรงน้ำ</p></div>
+      <a class="btn btn-outline" href="${assetOrigin}/" target="_blank" rel="noopener">เปิดทะเบียน / ยืนยันบัญชี</a></div>
+      <form class="asset-register-search">
+        <label>ค้นหาเอกสาร<input type="search" name="query" maxlength="140" placeholder="ชื่อเรื่อง เลขที่เอกสาร หรือเลขที่พิมพ์"></label>
+        <label>ประเภท<select name="kind"><option value="">ทุกประเภท</option><option value="issued">เอกสารที่ออกแล้ว</option><option value="scan">เอกสารสแกน</option></select></label>
+        <button class="btn btn-primary" type="submit">ค้นหา</button>
+      </form>
+      <p data-status role="status">กำลังเปิดคลังเอกสารทรัพย์สิน…</p>
+      <ul class="asset-register-list"></ul>
+      <div class="asset-register-head" data-pages hidden><button class="btn btn-outline" type="button" data-prev>ก่อนหน้า</button><button class="btn btn-outline" type="button" data-next>ถัดไป</button></div>
+    </section>`;
+    const panel=root.firstElementChild, form=panel.querySelector('form');
+    const status=panel.querySelector('[data-status]'), list=panel.querySelector('ul');
+    const previous=panel.querySelector('[data-prev]'), next=panel.querySelector('[data-next]');
+    const pagination=panel.querySelector('[data-pages]');
+    const offsets=[0];
+    let nextOffset=null, currentRequest=null, ready=false, displayed='';
+
+    async function load(){
+      if(!panel.isConnected)return;
+      currentRequest?.abort();
+      const request=currentRequest=new AbortController();
+      previous.disabled=next.disabled=true;
+      const params=new URLSearchParams({q:form.elements.query.value.trim(),kind:form.elements.kind.value,offset:String(offsets.at(-1))});
+      try{
+        const response=await fetch(assetOrigin+'/api/docs-library?'+params,{credentials:'include',cache:'no-store',signal:request.signal});
+        if(!response.ok||response.redirected||!response.headers.get('content-type')?.includes('application/json'))throw new Error('access');
+        const result=await response.json();
+        if(currentRequest!==request||!panel.isConnected)return;
+        const items=result.items.filter(item=>/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(item.id)&&['issued','scan'].includes(item.kind));
+        ready=true;
+        const snapshot=JSON.stringify(items);
+        if(displayed!==snapshot){list.replaceChildren(...items.map(documentRow));displayed=snapshot;}
+        status.textContent=items.length?'':result.nextOffset===null&&offsets.length===1?'ยังไม่พบเอกสารตามคำค้น':'';
+        nextOffset=result.nextOffset;
+        previous.disabled=offsets.length<2;
+        next.disabled=nextOffset===null;
+        pagination.hidden=previous.disabled&&next.disabled;
+      }catch(error){
+        if(request.signal.aborted||currentRequest!==request||!panel.isConnected)return;
+        ready=false;
+        displayed='';
+        list.replaceChildren();
+        pagination.hidden=true;
+        status.textContent='เปิดทะเบียนเพื่อยืนยันบัญชีที่ได้รับสิทธิ์ แล้วกลับมากดค้นหา';
+      }
+    }
+
+    form.addEventListener('submit',event=>{event.preventDefault();offsets.length=1;void load();});
+    form.elements.kind.addEventListener('change',()=>{offsets.length=1;void load();});
+    previous.addEventListener('click',()=>{if(offsets.length>1){offsets.pop();void load();}});
+    next.addEventListener('click',()=>{if(nextOffset!==null){offsets.push(nextOffset);void load();}});
+    const onFocus=()=>{if(panel.isConnected)void load();};
+    window.addEventListener('focus',onFocus);
+    const interval=setInterval(()=>{
+      if(!panel.isConnected){close();return;}
+      if(ready&&offsets.length===1&&document.visibilityState==='visible')void load();
+    },12000);
+    function close(){currentRequest?.abort();clearInterval(interval);window.removeEventListener('focus',onFocus);list.replaceChildren();}
+    closeView=close;
+    void load();
+  }
+
+  function documentRow(item){
+    const row=document.createElement('li'), info=document.createElement('div');
+    const title=document.createElement('strong'), description=document.createElement('span');
+    const pdf=document.createElement('a'), download=document.createElement('a');
+    const isScan=item.kind==='scan';
+    const endpoint=isScan?'/api/scanned/':'/api/document-workflow/run/';
+    const path=assetOrigin+endpoint+encodeURIComponent(item.id)+'/pdf';
+    title.textContent=item.title;
+    description.textContent=[isScan?'เอกสารสแกน':'เอกสารที่ออกแล้ว',item.number,item.printNumber,item.subject,date.format(new Date(item.at*1000))].filter(Boolean).join(' · ');
+    info.append(title,description);
+    pdf.textContent='เปิด PDF';
+    pdf.href=path+(isScan?'':'?inline=1');
+    pdf.target='_blank';pdf.rel='noopener';pdf.className='btn btn-primary';
+    download.textContent='ดาวน์โหลด';
+    download.href=path+(isScan?'?download=1':'');
+    download.className='btn btn-outline';
+    row.append(info,pdf,download);
+    return row;
+  }
+
+  window.FreshyAssetDocuments={mount,close:()=>closeView()};
+  if(location.pathname.replace(/\/$/,'')==='/asset-register'){
+    document.title='เอกสารทะเบียนทรัพย์สิน · กองคลังเอกสาร Freshy Water';
+    document.querySelector('#pubView').hidden=true;
+    const standalone=document.querySelector('#assetRegisterStandalone');
+    standalone.hidden=false;
+    mount(standalone.querySelector('[data-asset-register]'));
+  }
 })();
 </script>
 </body>
