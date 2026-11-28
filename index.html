@@ -253,6 +253,13 @@ tr:hover td{background:#eef4fb}
 .asset-register-list li>div {flex:1 1 245px;min-width:0}
 .asset-register-list li span {display:block;color:var(--muted);margin-top:4px}
 </style>
+<link rel="icon" type="image/svg+xml" href="/pwa/icon.svg">
+<link rel="apple-touch-icon" sizes="180x180" href="/pwa/apple-touch-icon.png">
+<link rel="manifest" href="/pwa/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="คลังเอกสาร">
+<meta name="theme-color" content="#173b84">
+<script defer src="/pwa/install.js"></script>
 </head>
 <body>
 
@@ -268,7 +275,7 @@ tr:hover td{background:#eef4fb}
 <div id="pubView">
   <nav class="pub-nav" aria-label="เมนูหลัก">
     <div class="brand">
-      <div class="seal">น้ำ</div>
+      <img class="seal freshy-seal" src="/pwa/icon.svg" width="43" height="43" alt="">
       <div>ระบบจัดการกองคลังเอกสาร<small>โรงน้ำดื่ม เฟรชชี่ วอเตอร์</small></div>
     </div>
     <div class="links">
@@ -289,6 +296,7 @@ tr:hover td{background:#eef4fb}
             <button class="btn portal-white" onclick="openLogin('scan')">เริ่มสแกนเอกสาร</button>
             <a class="btn portal-white" href="/asset-register">เอกสารทะเบียนทรัพย์สิน</a>
             <button class="btn portal-clear" onclick="focusPublicSearch()">ค้นหาในคลัง</button>
+            <button class="btn portal-clear" type="button" data-install-app>ติดตั้งแอป</button>
           </div>
         </div>
         <div class="portal-art" aria-hidden="true">
@@ -360,13 +368,13 @@ tr:hover td{background:#eef4fb}
   <div class="overlay" id="overlay" onclick="toggleSidebar()"></div>
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-head">
-      <div class="seal">น้ำ</div>
+      <img class="seal freshy-seal" src="/pwa/icon.svg" width="43" height="43" alt="">
       <div class="sysname" id="sideSysName">ระบบจัดการกองคลังเอกสาร<small>โรงน้ำดื่ม เฟรชชี่ วอเตอร์</small></div>
     </div>
     <nav class="side-menu" id="sideMenu" aria-label="เมนูพื้นที่ทำงาน"></nav>
     <div class="side-foot">
       <div class="user-chip">
-        <div class="av" id="userAv">A</div>
+        <div class="av" id="userAv" aria-hidden="true"></div>
         <div class="info"><b id="userName">-</b><span id="userRole">-</span></div>
         <button class="icon-btn" aria-label="ออกจากระบบ" title="ออกจากระบบ" onclick="doLogout()">ออก</button>
       </div>
@@ -653,7 +661,7 @@ async function doLogin(){
   try{const log={at:new Date().toISOString(),username:user.username,fullname:user.fullname,role:user.role};if(sb){await sb.from('login_logs').insert(log)}else{const d=lsDB();d.login_logs=d.login_logs||[];d.login_logs.push(log);lsSave(d)}}catch(e){}
   closeModal();
   $('pubView').style.display='none';$('appView').classList.add('show');
-  $('userAv').textContent=initials(user.fullname);$('userName').textContent=user.fullname;
+  refreshUserAvatar();$('userName').textContent=user.fullname||user.username;
   $('userRole').textContent=(user.role==='Admin'?'ผู้ดูแลระบบ':'พนักงาน')+' · '+user.department;
   SETTINGS=await API.get('/settings');
   if(SETTINGS&&SETTINGS.systemName)$('sideSysName').innerHTML=esc(SETTINGS.systemName)+'<small>'+esc(SETTINGS.orgName||'โรงน้ำดื่ม เฟรชชี่ วอเตอร์')+'</small>';
@@ -661,7 +669,7 @@ async function doLogin(){
 }
 function doLogout(){
   Swal.fire({title:'ยืนยันออกจากระบบ?',icon:'question',showCancelButton:true,confirmButtonText:'ออกจากระบบ',cancelButtonText:'ยกเลิก',confirmButtonColor:'#1a3f6f'}).then(r=>{
-    if(r.isConfirmed){window.FreshyScanner?.close();window.FreshyAssetDocuments?.close();SESSION=null;delete document.body.dataset.workspaceView;setSidebar(false);$('appView').classList.remove('show');$('pubView').style.display='block';showPub('home');renderPubDocs()}
+    if(r.isConfirmed){window.FreshyScanner?.close();window.FreshyAssetDocuments?.close();SESSION=null;$('userAv').replaceChildren();delete document.body.dataset.workspaceView;setSidebar(false);$('appView').classList.remove('show');$('pubView').style.display='block';showPub('home');renderPubDocs()}
   });
 }
 
@@ -1241,9 +1249,19 @@ function delAnnounce(id){Swal.fire({title:'ลบประกาศ?',showCancel
 function openAnnouncements(){renderHR();$('announceArea')?.scrollIntoView({behavior:'smooth'})}
 
 /* ==================== Profile / Users / Settings ==================== */
+function userAvatarMarkup(user) {
+  const label = String(user.fullname||user.username||'').trim();
+  const parts = label.split(/\s+/).filter(Boolean);
+  const firstLetters = parts.slice(0,2).map(part => Array.from(part.normalize('NFC'))[0]).join('').toUpperCase();
+  return `<span class="docs-avatar" aria-hidden="true">${firstLetters ? esc(firstLetters) : '<img src="/pwa/icon.svg" alt="">'}</span>`;
+}
+function refreshUserAvatar() {
+  $('userAv').innerHTML = userAvatarMarkup(SESSION);
+}
+
 async function renderProfile(){
   const u=SESSION;
-  $('content').innerHTML=`<div class="panel" style="max-width:560px"><h3 style="display:inline-block">แก้ไขข้อมูลส่วนตัว</h3>
+  $('content').innerHTML=`<div class="panel" style="max-width:560px"><div class="docs-profile-heading">${userAvatarMarkup(u)}<h3>แก้ไขข้อมูลส่วนตัว</h3></div>
     <div class="form-grid">
       <div class="fg"><label>Username</label><input id="pfUser" value="${esc(u.username)}"></div>
       <div class="fg"><label>ชื่อ-นามสกุล</label><input id="pfName" value="${esc(u.fullname)}"></div>
@@ -1257,14 +1275,14 @@ async function saveProfile(){
   showSpin(true);
   Object.assign(SESSION,{username,fullname,...(pass?{password:pass}:{})});
   await API.put('/users/'+SESSION.id,{username,fullname,...(pass?{password:pass}:{})});
-  showSpin(false);$('userName').textContent=fullname;$('userAv').textContent=initials(fullname);
+  showSpin(false);$('userName').textContent=fullname;refreshUserAvatar();
   Swal.fire({icon:'success',title:'บันทึกสำเร็จ',timer:1100,showConfirmButton:false});
 }
 async function renderUsers(){
   const users=await API.get('/users');
   $('content').innerHTML=`<div class="panel"><div class="flex-between mb"><h3 style="margin:0;display:inline-block">จัดการผู้ใช้งาน</h3><button class="btn btn-primary" onclick="openUserForm()">+ เพิ่มผู้ใช้</button></div>
     <div class="table-wrap"><table><thead><tr><th>ที่</th><th>Username</th><th>ชื่อ-นามสกุล</th><th>สังกัด/ฝ่าย</th><th>สิทธิ์</th><th>จัดการ</th></tr></thead><tbody>
-    ${users.map((u,i)=>`<tr><td>${i+1}</td><td style="font-family:monospace;font-weight:600">${esc(u.username)}</td><td>${esc(u.fullname)}</td><td>${esc(u.department)}</td><td>${roleBadge(u.role)}</td>
+    ${users.map((u,i)=>`<tr><td>${i+1}</td><td style="font-family:monospace;font-weight:600">${esc(u.username)}</td><td class="docs-user-name">${userAvatarMarkup(u)}<span>${esc(u.fullname||u.username||'ผู้ใช้งาน')}</span></td><td>${esc(u.department)}</td><td>${roleBadge(u.role)}</td>
       <td style="white-space:nowrap"><button class="text-btn" onclick="openUserForm(${u.id})">แก้ไข</button><button class="text-btn del" onclick="deleteUser(${u.id})">ลบ</button></td></tr>`).join('')}
     </tbody></table></div></div>`;
 }

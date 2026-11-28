@@ -178,3 +178,13 @@ tr:hover td{background:#edf6ff}
 }
 @media(prefers-reduced-motion:reduce){.modal,.sidebar,.stat-card{animation:none;transition:none}}
 @media print{.mobile-dock,.workspace-welcome{display:none!important}}
+
+.pub-nav .brand .freshy-seal,.sidebar-head .freshy-seal{background:none;border:0;object-fit:contain}
+.docs-avatar{width:34px;height:34px;display:inline-grid;place-items:center;flex:none;overflow:hidden;border-radius:50%;color:#123f80;background:linear-gradient(145deg,#e4fbff,#c1dcff);font-size:14px;font-weight:800;vertical-align:middle}
+.docs-avatar img{width:100%;height:100%;object-fit:cover}
+.docs-profile-heading{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.docs-profile-heading h3{margin:0}
+.docs-profile-heading .docs-avatar{width:52px;height:52px;font-size:19px}
+.docs-user-name .docs-avatar{margin-inline-end:8px}
+[data-install-app][hidden]{display:none!important}
+@media (display-mode:standalone){[data-install-app]{display:none!important}}
