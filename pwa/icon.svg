@@ -1,15 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
 <defs>
   <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
-    <stop stop-color="#1263b8"/><stop offset="1" stop-color="#173b84"/>
+    <stop stop-color="#147dbd"/><stop offset="1" stop-color="#134280"/>
   </linearGradient>
   <linearGradient id="water" x1=".25" y1="0" x2=".8" y2="1">
-    <stop stop-color="#fff"/><stop offset=".57" stop-color="#f0faff"/><stop offset="1" stop-color="#a5e5ff"/>
+    <stop stop-color="#fff"/><stop offset=".57" stop-color="#f0faff"/><stop offset="1" stop-color="#8be2ff"/>
   </linearGradient>
 </defs><rect width="100" height="100" rx="24" fill="url(#tile)"/><g transform="translate(50 50) scale(1) translate(-50 -50)">
 
 <path d="M50 16C45 25 26 42 26 58a24 24 0 0 0 48 0C74 42 55 25 50 16Z" fill="url(#water)"/>
-<path d="M36 47c2-5 5-9 8-13" fill="none" stroke="#a5e5ff" stroke-width="2.8" stroke-linecap="round"/>
-<path d="M31 54v-4a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H35a4 4 0 0 1-4-4z" fill="#173e8a"/>
-<path d="M36 60h29M43 66h14" stroke="#adf0ff" stroke-width="3.2" stroke-linecap="round"/>
+<path d="M36 47c2-5 5-9 8-13" fill="none" stroke="#8be2ff" stroke-width="2.8" stroke-linecap="round"/>
+<path d="M31 54v-4a4 4 0 0 1 4-4h10l5 5h15a4 4 0 0 1 4 4v16a4 4 0 0 1-4 4H35a4 4 0 0 1-4-4z" fill="#155892"/>
+<path d="M36 60h29M43 66h14" stroke="#ccf3ff" stroke-width="3.2" stroke-linecap="round"/>
 </g></svg>
