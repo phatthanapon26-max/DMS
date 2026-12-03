@@ -501,7 +501,7 @@ const API={
       }catch(e){ /* fall through */ }
     }
     try{const r=await fetch('/api'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw 0;return await r.json()}
-    catch(e){const d=lsDB();const item={id:Date.now(),...body};(d[key]=d[key]||[]).push(item);lsSave(d);return {ok:true,item}}
+    catch(e){if(key==='docs')return {ok:false,error:'DOCUMENT_STORAGE_UNAVAILABLE'};const d=lsDB();const item={id:Date.now(),...body};(d[key]=d[key]||[]).push(item);lsSave(d);return {ok:true,item}}
   },
   async put(path,body){
     const[store,id]=path.split('/').filter(Boolean);
@@ -514,7 +514,7 @@ const API={
       }catch(e){ /* fall through */ }
     }
     try{const r=await fetch('/api'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw 0;return await r.json()}
-    catch(e){const d=lsDB();const arr=d[store]||[];const i=arr.findIndex(x=>String(x.id)===String(id));if(i>=0)arr[i]={...arr[i],...body};lsSave(d);return {ok:true}}
+    catch(e){if(store==='docs')return {ok:false,error:'DOCUMENT_STORAGE_UNAVAILABLE'};const d=lsDB();const arr=d[store]||[];const i=arr.findIndex(x=>String(x.id)===String(id));if(i>=0)arr[i]={...arr[i],...body};lsSave(d);return {ok:true}}
   },
   async del(path){
     const[store,id]=path.split('/').filter(Boolean);
@@ -522,7 +522,7 @@ const API={
       try{const{error}=await sb.from(store).delete().eq('id',Number(id));if(error)throw error;return {ok:true};}catch(e){ /* fall through */ }
     }
     try{const r=await fetch('/api'+path,{method:'DELETE'});if(!r.ok)throw 0;return await r.json()}
-    catch(e){const d=lsDB();d[store]=(d[store]||[]).filter(x=>String(x.id)!==String(id));lsSave(d);return {ok:true}}
+    catch(e){if(store==='docs')return {ok:false,error:'DOCUMENT_STORAGE_UNAVAILABLE'};const d=lsDB();d[store]=(d[store]||[]).filter(x=>String(x.id)!==String(id));lsSave(d);return {ok:true}}
   },
   async upload(formData){
     if(sb){
@@ -873,15 +873,17 @@ async function openDocForm(id){
 async function addPendingFiles(flist){
   if(!flist||!flist.length)return;
   showSpin(true);
-  const fd=new FormData();[...flist].forEach(f=>fd.append('files',f));
-  const up=await API.upload(fd);
-  if(up.ok&&up.files.length){pendingFiles.push(...up.files)}
-  else{// fallback: อ่านเป็น dataURL เก็บใน object
-    const reads=[...flist].map(f=>new Promise(res=>{const r=new FileReader();r.onload=e=>res({id:'f'+Date.now()+Math.random().toString(36).slice(2,7),name:f.name,size:f.size,type:f.type,data:e.target.result});r.readAsDataURL(f)}));
-    pendingFiles.push(...(await Promise.all(reads)));
-  }
-  showSpin(false);renderPending();
-  Swal.fire({icon:'success',title:'อัพโหลดเสร็จ',text:flist.length+' ไฟล์ ถูกบันทึกลงดิสแล้ว',timer:1100,showConfirmButton:false});
+  try{
+    const fd=new FormData();[...flist].forEach(f=>fd.append('files',f));
+    const up=await API.upload(fd);
+    if(!up?.ok||!Array.isArray(up.files)||up.files.length!==flist.length||up.files.some(f=>!f.url||f.data)){
+      await Swal.fire({icon:'error',title:'ยังยืนยันการอัปโหลดไม่ได้',text:'ตรวจสอบการเชื่อมต่อระบบจัดเก็บไฟล์ก่อนลองใหม่'});
+      return;
+    }
+    pendingFiles.push(...up.files);renderPending();
+    Swal.fire({icon:'success',title:'ระบบจัดเก็บตอบรับไฟล์แล้ว',text:'กรุณาบันทึกรายการเอกสารเพื่อดำเนินการต่อ',timer:1400,showConfirmButton:false});
+  }catch(e){await Swal.fire({icon:'error',title:'อัปโหลดไม่สำเร็จ',text:'กรุณาตรวจสอบการเชื่อมต่อและลองใหม่'});}
+  finally{showSpin(false);}
 }
 function renderPending(){$('pendingList').innerHTML=pendingFiles.map((f,i)=>`<div class="file-item"><span>▤</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</span><span class="text-muted">${(f.size/1024).toFixed(1)} KB</span><button class="rm" onclick="pendingFiles.splice(${i},1);renderPending()">×</button></div>`).join('')}
 async function saveDoc(id){
@@ -894,12 +896,15 @@ async function saveDoc(id){
   if(id){old=(await API.get('/docs')).find(x=>String(x.id)===String(id))}
   const snap=old?{action:'แก้ไขข้อมูล',by:SESSION.fullname,at:Date.now(),snapshot:{docNo:old.docNo,subject:old.subject,signDate:old.signDate,fiscalYear:old.fiscalYear,category:old.category,department:old.department,files:old.files,confidential:old.confidential,password:old.password}}:{action:'สร้างเอกสาร',by:SESSION.fullname,at:Date.now()};
   const payload={docNo,subject,signDate,fiscalYear:$('dfFY').value,category:$('dfCat').value,department:$('dfDept').value,files:pendingFiles,confidential,password,history:[...(old?.history||[]),snap]};
-  if(id){await API.put('/docs/'+id,payload)}else{payload.ownerId=SESSION.id;await API.post('/docs',payload)}
+  let result;
+  try{if(id){result=await API.put('/docs/'+id,payload)}else{payload.ownerId=SESSION.id;result=await API.post('/docs',payload)}}catch(e){result=null;}
+  if(result?.ok!==true){showSpin(false);await Swal.fire({icon:'error',title:'ยังไม่ได้บันทึกเอกสาร',text:'ระบบจัดเก็บข้อมูลไม่ตอบรับ กรุณาตรวจสอบการเชื่อมต่อ ข้อมูลในแบบฟอร์มยังอยู่'});return;}
   showSpin(false);closeModal();Swal.fire({icon:'success',title:'บันทึกสำเร็จ',timer:1100,showConfirmButton:false});renderDocTable();
 }
 function deleteDoc(id){
   Swal.fire({title:'ยืนยันลบเอกสาร?',icon:'warning',showCancelButton:true,confirmButtonColor:'#c0392b',confirmButtonText:'ลบ',cancelButtonText:'ยกเลิก'}).then(async r=>{
-    if(!r.isConfirmed)return;showSpin(true);await API.del('/docs/'+id);showSpin(false);
+    if(!r.isConfirmed)return;showSpin(true);let result;try{result=await API.del('/docs/'+id)}catch(e){result=null}finally{showSpin(false)}
+    if(result?.ok!==true){await Swal.fire({icon:'error',title:'ยังยืนยันการลบไม่ได้'});return;}
     Swal.fire({icon:'success',title:'ลบแล้ว',timer:900,showConfirmButton:false});renderDocTable();
   });
 }
@@ -916,7 +921,8 @@ async function restoreDocVersion(docId,histIdx){
     if(!r.isConfirmed)return;showSpin(true);
     const snap=h.snapshot;
     const payload={...snap,history:[...(d.history||[]),{action:'กู้คืนเวอร์ชัน (ย้อนกลับ)',by:SESSION.fullname,at:Date.now()}]};
-    await API.put('/docs/'+docId,payload);
+    let result;try{result=await API.put('/docs/'+docId,payload)}catch(e){result=null;}
+    if(result?.ok!==true){showSpin(false);await Swal.fire({icon:'error',title:'ยังยืนยันการกู้คืนไม่ได้'});return;}
     showSpin(false);closeModal();Swal.fire({icon:'success',title:'กู้คืนสำเร็จ',timer:1100,showConfirmButton:false});renderDocTable();
   });
 }
@@ -938,28 +944,12 @@ function renderScan(view){
   const scanner=window.FreshyScanner;
   if(!scanner.switchView(view)) scanner.mount($('content'),SESSION,null,view);
 }
-const SCAN_SAMPLES=[{title:'ใบส่งน้ำ หมู่บ้านสุขสวัสดิ์',cat:'ใบส่งน้ำ',prefix:'WS'},{title:'ใบกำกับภาษี บริษัท กาแฟดี จำกัด',cat:'ใบกำกับภาษี',prefix:'INV'},{title:'บิลเงินสด ร้านสะดวกซื้อ',cat:'บิลเงินสด',prefix:'BILL'},{title:'ใบเสนอราคา จัดซื้อถังน้ำ 20 ลิตร',cat:'ใบเสนอราคา',prefix:'Q'}];
+// Legacy sample-based scanner intentionally disabled. Use FreshyScanner workspace.
 async function doScan(){
-  showSpin(true);await new Promise(r=>setTimeout(r,1600));showSpin(false);
-  if (!$('scanResult') || !SESSION) return;
-  const s=SCAN_SAMPLES[Math.floor(Math.random()*SCAN_SAMPLES.length)];
-  const seq=String(Math.floor(Math.random()*900)+100);const docNo=s.prefix+'-00'+seq;
-  const today=new Date().toISOString().slice(0,10);
-  $('scanResult').innerHTML=`<div class="panel" style="background:#f2f8f2;border:1px solid #bfe0cf;margin:0">
-    <b style="color:var(--success)">✓ สแกนสำเร็จ — ระบบอ่านหัวข้ออัตโนมัติ (OCR)</b>
-    <div class="info-row"><span>หัวข้อที่อ่านได้</span><b>${esc(s.title)}</b></div>
-    <div class="info-row"><span>ประเภท (Auto)</span>${catBadge(s.cat)}</div>
-    <div class="info-row"><span>เลขที่เอกสาร</span><b style="font-family:monospace">${esc(docNo)}</b></div>
-    <div class="info-row"><span>จำนวนหน้า</span><b>3 หน้า (รวมแผ่นที่ 2-3 ที่ไม่มีหัวข้อ)</b></div>
-    <div class="info-row"><span>ผู้รับผิดชอบ</span><b>${esc(SESSION.fullname)}</b> <span class="text-muted">${esc(SESSION.department)}</span></div>
-    <div class="tag mt" style="display:inline-flex;background:var(--gold);color:var(--navy-dark);border:none;font-weight:600">แฟ้ม: ${s.cat}_${docNo}_${today} → บันทึกลง Hard Disk</div>
-    <div class="mt"><button class="btn btn-success btn-sm" style="background:var(--success);color:#fff" onclick='confirmScan(${JSON.stringify(s).replace(/'/g,"&#39;")},"${docNo}","${today}","scanResult")'>✓ ยืนยันบันทึกลงคลัง</button></div></div>`;
+  await Swal.fire({icon:'warning',title:'กรุณาใช้พื้นที่สแกนเอกสารจริง',text:'ระบบไม่สร้างผล OCR จำลองเพื่อบันทึกเป็นเอกสาร'});
 }
-async function confirmScan(s,docNo,today,targetId){
-  showSpin(true);
-  await API.post('/docs',{docNo,subject:s.title,signDate:today,fiscalYear:'2569',category:s.cat,department:SESSION.department,ownerId:SESSION.id,files:[],confidential:false,password:'',history:[{action:'สร้างจากการสแกนอัตโนมัติ',by:SESSION.fullname,at:Date.now()}]});
-  showSpin(false);$(targetId).innerHTML='';
-  Swal.fire({icon:'success',title:'บันทึกลงคลังเอกสารแล้ว',text:docNo+' · '+s.title,timer:1400,showConfirmButton:false});
+async function confirmScan(){
+  await Swal.fire({icon:'warning',title:'ไม่สามารถบันทึกข้อมูลสแกนจำลองได้'});
 }
 /* ==================== HR MODULE ==================== */
 async function renderHR(){
