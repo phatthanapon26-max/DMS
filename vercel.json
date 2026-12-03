@@ -27,6 +27,14 @@
     {
       "src": "api/scan-bridge.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "freshy-app/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "freshy-app-sw.js",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
@@ -57,6 +65,25 @@
     {
       "src": "/pwa/(apple-touch-icon\\.png|icon-192\\.png|icon-512\\.png|icon-maskable-512\\.png|icon\\.svg|install\\.js)",
       "dest": "/pwa/$1"
+    },
+    {
+      "src": "/freshy-app/manifest.webmanifest",
+      "dest": "/freshy-app/manifest.webmanifest",
+      "headers": {
+        "Content-Type": "application/manifest+json; charset=utf-8",
+        "Cache-Control": "no-cache"
+      }
+    },
+    {
+      "src": "/freshy-app/(install\\.(?:js|css)|(?:apple-touch-icon|icon-192|icon-512|icon-maskable-512)\\.png)",
+      "dest": "/freshy-app/$1"
+    },
+    {
+      "src": "/freshy-app-sw.js",
+      "dest": "/freshy-app-sw.js",
+      "headers": {
+        "Cache-Control": "no-cache"
+      }
     },
     {
       "src": "/(?!api(?:/|$))(.*)",
