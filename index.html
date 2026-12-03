@@ -252,6 +252,8 @@ tr:hover td{background:#eef4fb}
 .asset-register-list li {display:flex;align-items:center;gap:9px;flex-wrap:wrap;border-top:1px solid var(--border);padding:12px 0}
 .asset-register-list li>div {flex:1 1 245px;min-width:0}
 .asset-register-list li span {display:block;color:var(--muted);margin-top:4px}
+[data-production-docs][hidden],[data-legacy-docs][hidden] {display:none}
+.production-library .portal-actions {margin-top:16px}
 </style>
 <link rel="icon" type="image/svg+xml" href="/pwa/icon.svg?v=blue">
 <link rel="apple-touch-icon" sizes="180x180" href="/pwa/apple-touch-icon.png?v=blue">
@@ -281,7 +283,7 @@ tr:hover td{background:#eef4fb}
     <div class="links">
       <button data-public-view="home" aria-current="page" onclick="showPub('home')">หน้าหลัก</button>
       <button data-public-view="manual" onclick="showPub('manual')">คู่มือ</button>
-      <button class="primary" onclick="openLogin()">เข้าสู่ระบบ</button>
+      <button class="primary" data-legacy-docs onclick="openLogin()">เข้าสู่ระบบ</button>
     </div>
   </nav>
 
@@ -291,11 +293,13 @@ tr:hover td{background:#eef4fb}
         <div class="hero-copy">
           <div class="portal-label">FRESHY WATER <i></i> งานสารบรรณดิจิทัล</div>
           <h1>คลังเอกสาร<br>เฟรชชี่ วอเตอร์</h1>
-          <p>ค้นหาหนังสือและเอกสาร หรือเข้าสู่ระบบเพื่อสแกน จัดเก็บ และลงทะเบียน</p>
+          <p data-legacy-docs>ค้นหาหนังสือและเอกสาร หรือเข้าสู่ระบบเพื่อสแกน จัดเก็บ และลงทะเบียน</p>
+          <p data-production-docs hidden>ค้นหาเอกสารตามสิทธิ์ เปิดคลังใบส่งน้ำ หรือสแกนเอกสารเข้าระบบ</p>
           <div class="portal-actions">
-            <button class="btn portal-white" onclick="openLogin('scan')">เริ่มสแกนเอกสาร</button>
+            <button class="btn portal-white" data-legacy-docs onclick="openLogin('scan')">เริ่มสแกนเอกสาร</button>
+            <a class="btn portal-white" data-production-docs hidden href="https://freshy-water-scan-center.phatthanapon26.chatgpt.site/">เริ่มสแกนเอกสาร</a>
             <a class="btn portal-white" href="/asset-register">เอกสารทะเบียนทรัพย์สิน</a>
-            <button class="btn portal-clear" onclick="focusPublicSearch()">ค้นหาในคลัง</button>
+            <button class="btn portal-clear" data-legacy-docs onclick="focusPublicSearch()">ค้นหาในคลัง</button>
             <button class="btn portal-clear" type="button" data-install-app>ติดตั้งแอป</button>
           </div>
         </div>
@@ -309,7 +313,7 @@ tr:hover td{background:#eef4fb}
       </div>
     </header>
     <div class="pub-content">
-      <section class="panel portal-library" aria-labelledby="publicLibraryHeading">
+      <section class="panel portal-library" data-legacy-docs aria-labelledby="publicLibraryHeading">
         <div class="section-heading"><h2 id="publicLibraryHeading">ค้นหาเอกสาร</h2><span id="publicResultCount" role="status"></span></div>
         <form class="search-bar" onsubmit="event.preventDefault();renderPubDocs()">
           <input type="search" id="pubSearch" aria-label="ค้นหาชื่อเรื่องหรือเลขที่หนังสือ" placeholder="ค้นหาชื่อเรื่องหรือเลขที่หนังสือ" oninput="queuePublicSearch()">
@@ -321,6 +325,14 @@ tr:hover td{background:#eef4fb}
         </div>
         <div id="pubDocsWrap"></div>
       </section>
+      <section class="panel portal-library production-library" data-production-docs hidden aria-labelledby="productionLibraryHeading">
+        <div class="section-heading"><h2 id="productionLibraryHeading">เปิดคลังงานเอกสาร</h2></div>
+        <p>เข้าสู่ระบบของคลังที่ต้องการด้วยบัญชีที่ได้รับสิทธิ์</p>
+        <div class="portal-actions">
+          <a class="btn btn-primary" href="/asset-register">ค้นหา PDF และเอกสารสแกน</a>
+          <a class="btn btn-outline" href="https://archive.freshywater.in.th/">ค้นหาใบส่งน้ำ</a>
+        </div>
+      </section>
     </div>
   </div>
 
@@ -328,13 +340,17 @@ tr:hover td{background:#eef4fb}
     <div class="pub-content">
       <div class="panel">
         <h3>คู่มือการใช้งานระบบ</h3>
-        <div style="line-height:2;font-size:13.5px">
+        <div data-legacy-docs style="line-height:2;font-size:13.5px">
           <p><b>1. ผู้ใช้ทั่วไป (สาธารณะ):</b> สามารถค้นหาเอกสาร ดูตัวอย่าง และดาวน์โหลดเป็น PDF ได้เท่านั้น ไม่สามารถแก้ไขหรือลบไฟล์ได้</p>
           <p><b>2. พนักงาน (Staff):</b> เข้าสู่ระบบเพื่ออัพโหลดเอกสาร สแกนเอกสาร จัดการเอกสารของตนเอง และดูข้อมูลทะเบียนพนักงาน</p>
           <p><b>3. ผู้ดูแลระบบ (Admin):</b> จัดการผู้ใช้ เอกสารทั้งหมด ทะเบียนพนักงาน ตั้งค่าระบบ และดูกราฟสรุปผล</p>
           <p><b>4. การสแกนเอกสาร:</b> เปิดกล้องให้เห็นขอบครบสี่มุม ระบบตัดขอบให้ก่อนตั้งชื่อและลงทะเบียน รองรับการแคสภาพจากมือถือด้วย QR</p>
           <p><b>5. เอกสารสำคัญ (ลับ):</b> จะต้องกรอกรหัสผ่านก่อนเปิดดูทุกครั้ง</p>
           <p><b>6. ทะเบียนสแกน:</b> ฉบับร่างอยู่ในเบราว์เซอร์เครื่องที่รับภาพ สามารถดาวน์โหลด JPG หรือ PDF ได้</p>
+        </div>
+        <div data-production-docs hidden>
+          <p>เปิดทะเบียนทรัพย์สินเพื่อยืนยันบัญชี แล้วกลับมาค้นหา เปิด หรือดาวน์โหลด PDF ในคลังเอกสาร</p>
+          <p>ใช้คลังใบส่งน้ำเพื่อค้นหาเอกสารจัดส่ง และเปิดศูนย์สแกนเพื่อถ่ายภาพหรืออัปโหลดเอกสารตามสิทธิ์</p>
         </div>
       </div>
     </div>
@@ -416,8 +432,9 @@ const $=id=>document.getElementById(id);
    ============================================================ */
 const SUPABASE_URL='';      // เช่น https://abcxyz.supabase.co
 const SUPABASE_ANON_KEY=''; // คีย์ anon public (ไม่ใช่ service_role)
+const usesSharedDocumentSystems=location.hostname==='docs.freshywater.in.th'||location.hostname.endsWith('.vercel.app');
 let sb=null;
-try{
+if(!usesSharedDocumentSystems)try{
   const _u=localStorage.getItem('sb_url')||SUPABASE_URL||'';
   const _k=localStorage.getItem('sb_key')||SUPABASE_ANON_KEY||'';
   if(window.supabase&&_u&&_k){ sb=window.supabase.createClient(_u,_k); }
@@ -575,6 +592,7 @@ function showPub(v){
   window.scrollTo(0,0);
 }
 async function renderPubDocs(){
+  if(usesSharedDocumentSystems)return;
   clearTimeout(publicSearchTimer);
   const revision = ++publicSearchVersion;
   const docs=await API.get('/docs');
@@ -613,6 +631,7 @@ function pubDownload(id){API.get('/docs').then(docs=>{const d=docs.find(x=>x.id=
 /* ---------- Login ---------- */
 let loginNext = 'dashboard';
 function openLogin(next='dashboard'){
+  if(usesSharedDocumentSystems)return;
   loginNext=next;
   openModal('เข้าสู่ระบบ',`<form id="portalLoginForm">
     <p class="auth-note">เข้าสู่พื้นที่ทำงานของเฟรชชี่ วอเตอร์ด้วยบัญชีที่ได้รับ</p>
@@ -1403,6 +1422,11 @@ $('modalMask').addEventListener('keydown',event=>{
 /* ==================== Init ==================== */
 (async function init(){
   updateNet();
+  if(usesSharedDocumentSystems){
+    document.querySelectorAll('[data-legacy-docs]').forEach(element=>{element.hidden=true});
+    document.querySelectorAll('[data-production-docs]').forEach(element=>{element.hidden=false});
+    return;
+  }
   seedLS();
   renderPubDocs();
 })();
@@ -1443,25 +1467,35 @@ $('modalMask').addEventListener('keydown',event=>{
       const params=new URLSearchParams({q:form.elements.query.value.trim(),kind:form.elements.kind.value,offset:String(offsets.at(-1))});
       try{
         const response=await fetch(assetOrigin+'/api/docs-library?'+params,{credentials:'include',cache:'no-store',signal:request.signal});
-        if(!response.ok||response.redirected||!response.headers.get('content-type')?.includes('application/json'))throw new Error('access');
+        if(response.redirected||response.status===401||response.status===403){
+          showLoadError('เปิดทะเบียนเพื่อยืนยันบัญชีที่ได้รับสิทธิ์ แล้วกลับมากดค้นหา');
+          return;
+        }
+        if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Invalid document library response');
         const result=await response.json();
         if(currentRequest!==request||!panel.isConnected)return;
-        const items=result.items.filter(item=>/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(item.id)&&['issued','scan'].includes(item.kind));
+        if(!Array.isArray(result.items)||(result.nextOffset!==null&&(!Number.isSafeInteger(result.nextOffset)||result.nextOffset<=offsets.at(-1))))throw new Error('Invalid document library page');
+        const items=result.items.filter(item=>item&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(item.id)&&['issued','scan'].includes(item.kind));
         ready=true;
         const snapshot=JSON.stringify(items);
         if(displayed!==snapshot){list.replaceChildren(...items.map(documentRow));displayed=snapshot;}
-        status.textContent=items.length?'':result.nextOffset===null&&offsets.length===1?'ยังไม่พบเอกสารตามคำค้น':'';
+        status.textContent=items.length?'':'ยังไม่พบเอกสารตามคำค้น';
         nextOffset=result.nextOffset;
         previous.disabled=offsets.length<2;
         next.disabled=nextOffset===null;
         pagination.hidden=previous.disabled&&next.disabled;
       }catch(error){
+        showLoadError('เปิดคลังเอกสารไม่ได้ กรุณากดค้นหาเพื่อลองใหม่ หรือตรวจสอบสิทธิ์ผ่านปุ่มเปิดทะเบียน');
+      }
+
+      function showLoadError(message){
         if(request.signal.aborted||currentRequest!==request||!panel.isConnected)return;
         ready=false;
         displayed='';
+        nextOffset=null;
         list.replaceChildren();
         pagination.hidden=true;
-        status.textContent='เปิดทะเบียนเพื่อยืนยันบัญชีที่ได้รับสิทธิ์ แล้วกลับมากดค้นหา';
+        status.textContent=message;
       }
     }
 
@@ -1487,8 +1521,9 @@ $('modalMask').addEventListener('keydown',event=>{
     const isScan=item.kind==='scan';
     const endpoint=isScan?'/api/scanned/':'/api/document-workflow/run/';
     const path=assetOrigin+endpoint+encodeURIComponent(item.id)+'/pdf';
+    const recordedAt=new Date(Number(item.at)*1000);
     title.textContent=item.title;
-    description.textContent=[isScan?'เอกสารสแกน':'เอกสารที่ออกแล้ว',item.number,item.printNumber,item.subject,date.format(new Date(item.at*1000))].filter(Boolean).join(' · ');
+    description.textContent=[isScan?'เอกสารสแกน':'เอกสารที่ออกแล้ว',item.number,item.printNumber,item.subject,item.at&&Number.isFinite(recordedAt.getTime())?date.format(recordedAt):''].filter(Boolean).join(' · ');
     info.append(title,description);
     pdf.textContent='เปิด PDF';
     pdf.href=path+(isScan?'':'?inline=1');
