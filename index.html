@@ -232,6 +232,7 @@ tr:hover td{background:#eef4fb}
 </style>
 <link rel="stylesheet" href="/scanner.css?v=dms-workspace-3">
 <link rel="stylesheet" href="/workspace-ui.css?v=1">
+<script defer src="/freshy-app/liquid-tabs.js"></script>
 <script defer src="/scanner-qr.js"></script>
 <script defer src="/scanner-pair.js?v=secure-1"></script>
 <script defer src="/scanner-vault.js?v=dms-workspace-3"></script>
@@ -281,11 +282,19 @@ tr:hover td{background:#eef4fb}
       <img class="seal freshy-seal" src="/pwa/icon.svg?v=blue" width="43" height="43" alt="">
       <div>ระบบจัดการกองคลังเอกสาร<small>โรงน้ำดื่ม เฟรชชี่ วอเตอร์</small></div>
     </div>
-    <div class="links">
+    <div class="links" data-legacy-docs>
       <button data-public-view="home" aria-current="page" onclick="showPub('home')">หน้าหลัก</button>
       <button data-public-view="manual" onclick="showPub('manual')">คู่มือ</button>
-      <button class="primary" data-legacy-docs onclick="openLogin()">เข้าสู่ระบบ</button>
+      <button class="primary" onclick="openLogin()">เข้าสู่ระบบ</button>
     </div>
+    <freshy-liquid-tabs id="publicTabs" current="home" aria-label="เมนูคลังเอกสาร" data-production-docs hidden
+      items='[["home","หน้าหลัก","home"],["documents","คลังเอกสาร","inbox"],["manual","คู่มือ","saved"]]'>
+      <div class="links">
+        <button data-public-view="home" aria-current="page" onclick="showPub('home')">หน้าหลัก</button>
+        <button data-public-view="documents" onclick="showPub('documents')">คลังเอกสาร</button>
+        <button data-public-view="manual" onclick="showPub('manual')">คู่มือ</button>
+      </div>
+    </freshy-liquid-tabs>
   </nav>
 
   <div id="pubHome">
@@ -336,6 +345,8 @@ tr:hover td{background:#eef4fb}
       </section>
     </div>
   </div>
+
+  <div id="pubDocuments" class="pub-content" hidden><div data-asset-register></div></div>
 
   <div id="pubManual" style="display:none">
     <div class="pub-content">
@@ -588,10 +599,21 @@ function showPub(v){
     if(button.dataset.publicView===v)button.setAttribute('aria-current','page');
     else button.removeAttribute('aria-current');
   });
+  $('publicTabs').setAttribute('current',v);
   $('pubHome').style.display=v==='home'?'block':'none';
   $('pubManual').style.display=v==='manual'?'block':'none';
+  const documents=$('pubDocuments');
+  documents.hidden=v!=='documents';
+  if(v==='documents'){
+    window.FreshyAssetDocuments?.mount(documents.querySelector('[data-asset-register]'));
+  }else{
+    window.FreshyAssetDocuments?.close();
+  }
   window.scrollTo(0,0);
 }
+$('publicTabs').addEventListener('freshy-tab-change',event=>{
+  if(['home','documents','manual'].includes(event.detail))showPub(event.detail);
+});
 async function renderPubDocs(){
   if(usesSharedDocumentSystems)return;
   clearTimeout(publicSearchTimer);

@@ -1,0 +1,8 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@source "./ui/liquid-glass-tab-bar.tsx";
+
+:host { display: block; }
+:host([hidden]) { display: none; }
+*, *::before, *::after { box-sizing: border-box; }
+button { font: inherit; }

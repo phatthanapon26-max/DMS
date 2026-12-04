@@ -3,6 +3,19 @@
   "private": true,
   "type": "module",
   "dependencies": {
-    "@vercel/functions": "3.4.3"
+    "@vercel/functions": "3.4.3",
+    "react": "19.2.6",
+    "react-dom": "19.2.6"
+  },
+  "scripts": {
+    "build:tabs": "tsc && vite build --config vite.tabs.config.ts"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.2.1",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "tailwindcss": "4.2.1",
+    "typescript": "5.9.3",
+    "vite": "7.3.8"
   }
 }

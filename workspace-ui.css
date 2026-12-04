@@ -188,3 +188,17 @@ tr:hover td{background:#edf6ff}
 .docs-user-name .docs-avatar{margin-inline-end:8px}
 [data-install-app][hidden]{display:none!important}
 @media (display-mode:standalone){[data-install-app]{display:none!important}}
+
+
+#publicTabs { flex: 0 1 350px; width: 100%; min-width: 0; }
+#pubDocuments { max-width: 1160px; margin-inline: auto; padding-top: 24px; }
+@supports (backdrop-filter: blur(12px)) {
+  .pub-nav { background: linear-gradient(145deg, #ffffffdf, #edf7ffe0); backdrop-filter: blur(16px) saturate(1.25); }
+}
+@media (max-width: 620px) {
+  .pub-nav:has(#publicTabs:not([hidden])) { flex-wrap: wrap; }
+  #publicTabs { flex: 1 1 100%; max-width: 380px; margin-inline: auto; }
+}
+@media print {
+  #publicTabs { display: none; }
+}
