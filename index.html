@@ -1457,60 +1457,90 @@ $('modalMask').addEventListener('keydown',event=>{
     const status=panel.querySelector('[data-status]'), list=panel.querySelector('ul');
     const previous=panel.querySelector('[data-prev]'), next=panel.querySelector('[data-next]');
     const pagination=panel.querySelector('[data-pages]');
-    const offsets=[0];
+    let offsets=[0], filters=readFilters();
     let nextOffset=null, currentRequest=null, ready=false, displayed='';
 
-    async function load(){
+    function readFilters(){
+      return {q:form.elements.query.value.trim(),kind:form.elements.kind.value};
+    }
+
+    function updatePagination(){
+      const canGoBack=ready&&offsets.length>1;
+      const canGoForward=ready&&nextOffset!==null;
+      previous.disabled=!!currentRequest||!canGoBack;
+      next.disabled=!!currentRequest||!canGoForward;
+      pagination.hidden=!canGoBack&&!canGoForward;
+    }
+
+    async function load(requestedOffsets=offsets){
       if(!panel.isConnected)return;
       currentRequest?.abort();
       const request=currentRequest=new AbortController();
-      previous.disabled=next.disabled=true;
-      const params=new URLSearchParams({q:form.elements.query.value.trim(),kind:form.elements.kind.value,offset:String(offsets.at(-1))});
+      const offset=requestedOffsets.at(-1);
+      const params=new URLSearchParams({...filters,offset:String(offset)});
+      const timeout=setTimeout(()=>request.abort(),15000);
+      panel.setAttribute('aria-busy','true');
+      updatePagination();
+      if(!ready)status.textContent='กำลังเปิดคลังเอกสารทรัพย์สิน…';
       try{
         const response=await fetch(assetOrigin+'/api/docs-library?'+params,{credentials:'include',cache:'no-store',signal:request.signal});
+        if(currentRequest!==request||!panel.isConnected)return;
         if(response.redirected||response.status===401||response.status===403){
-          showLoadError('เปิดทะเบียนเพื่อยืนยันบัญชีที่ได้รับสิทธิ์ แล้วกลับมากดค้นหา');
+          clearResults();
+          status.textContent='เปิดทะเบียนเพื่อยืนยันบัญชีที่ได้รับสิทธิ์ แล้วกลับมากดค้นหา';
           return;
         }
         if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error('Invalid document library response');
         const result=await response.json();
         if(currentRequest!==request||!panel.isConnected)return;
-        if(!Array.isArray(result.items)||(result.nextOffset!==null&&(!Number.isSafeInteger(result.nextOffset)||result.nextOffset<=offsets.at(-1))))throw new Error('Invalid document library page');
+        if(!Array.isArray(result.items)||(result.nextOffset!==null&&(!Number.isSafeInteger(result.nextOffset)||result.nextOffset<=offset)))throw new Error('Invalid document library page');
         const items=result.items.filter(item=>item&&/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(item.id)&&['issued','scan'].includes(item.kind));
+        offsets=requestedOffsets;
         ready=true;
         const snapshot=JSON.stringify(items);
         if(displayed!==snapshot){list.replaceChildren(...items.map(documentRow));displayed=snapshot;}
         status.textContent=items.length?'':'ยังไม่พบเอกสารตามคำค้น';
         nextOffset=result.nextOffset;
-        previous.disabled=offsets.length<2;
-        next.disabled=nextOffset===null;
-        pagination.hidden=previous.disabled&&next.disabled;
-      }catch(error){
-        showLoadError('เปิดคลังเอกสารไม่ได้ กรุณากดค้นหาเพื่อลองใหม่ หรือตรวจสอบสิทธิ์ผ่านปุ่มเปิดทะเบียน');
-      }
-
-      function showLoadError(message){
-        if(request.signal.aborted||currentRequest!==request||!panel.isConnected)return;
-        ready=false;
-        displayed='';
-        nextOffset=null;
-        list.replaceChildren();
-        pagination.hidden=true;
-        status.textContent=message;
+      }catch{
+        if(currentRequest!==request||!panel.isConnected)return;
+        status.textContent=ready
+          ? 'โหลดข้อมูลล่าสุดไม่สำเร็จ กดปุ่มเดิมเพื่อลองใหม่'
+          : 'เปิดคลังเอกสารไม่ได้ กรุณากดค้นหาเพื่อลองใหม่ หรือตรวจสอบสิทธิ์ผ่านปุ่มเปิดทะเบียน';
+      }finally{
+        clearTimeout(timeout);
+        if(currentRequest===request){
+          currentRequest=null;
+          panel.removeAttribute('aria-busy');
+          updatePagination();
+        }
       }
     }
 
-    form.addEventListener('submit',event=>{event.preventDefault();offsets.length=1;void load();});
-    form.elements.kind.addEventListener('change',()=>{offsets.length=1;void load();});
-    previous.addEventListener('click',()=>{if(offsets.length>1){offsets.pop();void load();}});
-    next.addEventListener('click',()=>{if(nextOffset!==null){offsets.push(nextOffset);void load();}});
-    const onFocus=()=>{if(panel.isConnected)void load();};
+    function clearResults(){
+      ready=false;
+      displayed='';
+      nextOffset=null;
+      list.replaceChildren();
+    }
+
+    function search(){
+      const nextFilters=readFilters();
+      if(nextFilters.q!==filters.q||nextFilters.kind!==filters.kind)clearResults();
+      filters=nextFilters;
+      void load([0]);
+    }
+
+    form.addEventListener('submit',event=>{event.preventDefault();search();});
+    form.elements.kind.addEventListener('change',search);
+    previous.addEventListener('click',()=>{if(offsets.length>1)void load(offsets.slice(0,-1));});
+    next.addEventListener('click',()=>{if(nextOffset!==null)void load([...offsets,nextOffset]);});
+    const onFocus=()=>{if(panel.isConnected&&!currentRequest)void load(ready?offsets:[0]);};
     window.addEventListener('focus',onFocus);
     const interval=setInterval(()=>{
       if(!panel.isConnected){close();return;}
-      if(ready&&offsets.length===1&&document.visibilityState==='visible')void load();
+      if(ready&&!currentRequest&&offsets.length===1&&document.visibilityState==='visible')void load();
     },12000);
-    function close(){currentRequest?.abort();clearInterval(interval);window.removeEventListener('focus',onFocus);list.replaceChildren();}
+    function close(){currentRequest?.abort();currentRequest=null;clearInterval(interval);window.removeEventListener('focus',onFocus);list.replaceChildren();}
     closeView=close;
     void load();
   }
