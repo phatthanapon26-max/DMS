@@ -202,3 +202,31 @@ tr:hover td{background:#edf6ff}
 @media print {
   #publicTabs { display: none; }
 }
+
+/* The workspace dialog remains centered and scrollable on compact viewports. */
+@media screen {
+  #modalMask.show {
+    align-items: flex-start;
+    padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right))
+      max(14px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    overscroll-behavior: contain;
+  }
+  #modalMask.show #modalBox {
+    min-width: 0;
+    margin-block: auto;
+  }
+  #modalMask:has(#portalLoginForm) #modalBox {
+    width: min(100%, 440px);
+    border: 1px solid #ffffffeb;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #fffffff5, #edf7ffe8);
+    box-shadow: 0 16px 48px #0b428225;
+  }
+  #modalMask:has(#portalLoginForm) .modal-body {
+    max-height: none;
+    overflow: visible;
+    padding: clamp(15px, 5vw, 24px);
+  }
+  #portalLoginForm input { min-height: 46px; font-size: 16px; }
+  #portalLoginForm :is(input, button):focus-visible { outline: 2px solid #267ad7; outline-offset: 3px; }
+}
