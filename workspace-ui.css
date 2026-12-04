@@ -230,3 +230,117 @@ tr:hover td{background:#edf6ff}
   #portalLoginForm input { min-height: 46px; font-size: 16px; }
   #portalLoginForm :is(input, button):focus-visible { outline: 2px solid #267ad7; outline-offset: 3px; }
 }
+
+/* Opt in per action. Keep the existing controls on fine-pointer devices and in print. */
+@media screen and (pointer: coarse) and (max-width: 1440px) {
+  :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass] {
+    --glass-fill: 236 248 255;
+    --glass-solid: #edf8ff;
+    --glass-ink: #0d3459;
+    --glass-edge: #4b7191;
+    --glass-highlight: .6;
+    --glass-alpha: .86;
+    --glass-wash: rgb(255 255 255 / var(--glass-highlight));
+    --glass-focus: #0054a4;
+
+    min-block-size: 44px;
+    min-inline-size: 44px;
+    border: 1px solid var(--glass-edge);
+    border-radius: 999px;
+    background: var(--glass-solid);
+    color: var(--glass-ink);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / .72), inset 0 -1px 0 rgb(11 51 92 / .14), 0 4px 10px rgb(11 51 92 / .16);
+    transition: transform 150ms ease, box-shadow 150ms ease;
+  }
+
+  :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass="primary"] {
+    --glass-fill: 0 61 127;
+    --glass-solid: #073e7d;
+    --glass-ink: #fff;
+    --glass-edge: #0b3c77;
+    --glass-highlight: .16;
+    --glass-alpha: .94;
+  }
+
+  :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass][data-glass-surface="blue"] {
+    --glass-edge: #d6f3ff;
+    --glass-focus: #0a396b;
+  }
+
+  :is(:root, :root .pub-nav) button[data-liquid-glass][aria-pressed="true"] {
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: .18em;
+  }
+
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass],
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:hover {
+      background: linear-gradient(180deg, var(--glass-wash), transparent 72%), rgb(var(--glass-fill) / var(--glass-alpha));
+      -webkit-backdrop-filter: blur(10px) saturate(135%);
+      backdrop-filter: blur(10px) saturate(135%);
+    }
+  }
+
+  /* Keep legacy hover rules from leaving a pressed appearance on touch. */
+  :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:hover {
+    color: var(--glass-ink);
+    filter: none;
+  }
+
+  @media (hover: hover) {
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:hover:not(:disabled) {
+      --glass-alpha: .98;
+    }
+  }
+
+  :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:active:not(:disabled) {
+    --glass-alpha: 1;
+    transform: scale(.98);
+    box-shadow: inset 0 1px 4px rgb(9 47 87 / .22), 0 1px 4px rgb(9 47 87 / .25);
+  }
+
+  :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:focus-visible {
+    outline: 2px solid var(--glass-focus);
+    outline-offset: 2px;
+    box-shadow: 0 0 0 2px #fff, 0 0 0 5px #fff;
+  }
+
+  :is(:root, :root .pub-nav) button[data-liquid-glass]:disabled,
+  :is(:root, :root .pub-nav) button[data-liquid-glass]:disabled:hover {
+    border-color: #8ea6bc;
+    background: #e5edf6;
+    color: #4b6077;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: none;
+    opacity: 1;
+    cursor: not-allowed;
+  }
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:hover:not(:disabled) {
+      background: var(--glass-solid);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:not(:disabled),
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:hover:not(:disabled) {
+      background: var(--glass-solid);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass] { transition: none; }
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:active:not(:disabled) { transform: none; }
+  }
+
+  @media (forced-colors: active) {
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass] { border-color: ButtonText; }
+    :is(:root, :root .pub-nav) button[data-liquid-glass]:disabled { border-color: GrayText; color: GrayText; }
+    :is(:root, :root .pub-nav) :is(button, a)[data-liquid-glass]:focus-visible { outline-color: Highlight; }
+  }
+}

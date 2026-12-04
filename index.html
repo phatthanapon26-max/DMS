@@ -231,13 +231,13 @@ tr:hover td{background:#eef4fb}
 }
 </style>
 <link rel="stylesheet" href="/scanner.css?v=dms-workspace-3">
-<link rel="stylesheet" href="/workspace-ui.css?v=1">
+<link rel="stylesheet" href="/workspace-ui.css?v=2">
 <script defer src="/freshy-app/liquid-tabs.js"></script>
 <script defer src="/scanner-qr.js"></script>
 <script defer src="/scanner-pair.js?v=secure-1"></script>
 <script defer src="/scanner-vault.js?v=dms-workspace-3"></script>
 <script defer src="/scanner-sign.js?v=dms-workspace-3"></script>
-<script defer src="/scanner.js?v=dms-workspace-3"></script>
+<script defer src="/scanner.js?v=dms-workspace-4"></script>
 <style>
 .asset-register-standalone {max-width:1020px;margin:36px auto;padding:0 18px}
 .asset-register-standalone>a {display:inline-flex;margin-bottom:15px;color:var(--navy);font-weight:700}
@@ -285,7 +285,7 @@ tr:hover td{background:#eef4fb}
     <div class="links" data-legacy-docs>
       <button data-public-view="home" aria-current="page" onclick="showPub('home')">หน้าหลัก</button>
       <button data-public-view="manual" onclick="showPub('manual')">คู่มือ</button>
-      <button class="primary" onclick="openLogin()">เข้าสู่ระบบ</button>
+      <button class="primary" data-liquid-glass="primary" onclick="openLogin()">เข้าสู่ระบบ</button>
     </div>
     <freshy-liquid-tabs id="publicTabs" current="home" aria-label="เมนูคลังเอกสาร" data-production-docs hidden
       items='[["home","หน้าหลัก","home"],["documents","คลังเอกสาร","inbox"],["manual","คู่มือ","saved"]]'>
@@ -306,10 +306,10 @@ tr:hover td{background:#eef4fb}
           <p data-legacy-docs>ค้นหาหนังสือและเอกสาร หรือเข้าสู่ระบบเพื่อสแกน จัดเก็บ และลงทะเบียน</p>
           <p data-production-docs hidden>ค้นหาเอกสารตามสิทธิ์ เปิดคลังใบส่งน้ำ หรือสแกนเอกสารเข้าระบบ</p>
           <div class="portal-actions">
-            <button class="btn portal-white" data-legacy-docs onclick="openLogin('scan')">เริ่มสแกนเอกสาร</button>
-            <a class="btn portal-white" data-production-docs hidden href="https://freshy-water-scan-center.phatthanapon26.chatgpt.site/">เริ่มสแกนเอกสาร</a>
+            <button class="btn portal-white" data-liquid-glass="primary" data-glass-surface="blue" data-legacy-docs onclick="openLogin('scan')">เริ่มสแกนเอกสาร</button>
+            <a class="btn portal-white" data-liquid-glass="primary" data-glass-surface="blue" data-production-docs hidden href="https://freshy-water-scan-center.phatthanapon26.chatgpt.site/">เริ่มสแกนเอกสาร</a>
             <a class="btn portal-white" href="/asset-register">เอกสารทะเบียนทรัพย์สิน</a>
-            <button class="btn portal-clear" data-legacy-docs onclick="focusPublicSearch()">ค้นหาในคลัง</button>
+            <button class="btn portal-clear" data-liquid-glass="neutral" data-glass-surface="blue" data-legacy-docs onclick="focusPublicSearch()">ค้นหาในคลัง</button>
             
           </div>
         </div>
@@ -663,7 +663,7 @@ function openLogin(next='dashboard'){
       <div class="auth-password"><input id="loginPass" autocomplete="current-password" type="password" placeholder="กรอกรหัสผ่าน" required>
       <button type="button" id="loginReveal" aria-pressed="false">แสดง</button></div></div>
     <p id="loginFeedback" class="auth-feedback" role="alert" hidden></p>
-    <button type="submit" class="btn btn-primary auth-submit">เข้าสู่ระบบ</button>
+    <button type="submit" class="btn btn-primary auth-submit" data-liquid-glass="primary">เข้าสู่ระบบ</button>
     <p class="auth-help">ลืมชื่อผู้ใช้หรือรหัสผ่าน ติดต่อผู้ดูแลระบบ</p>
   </form>`,[]);
   $('modalBox').classList.add('auth-modal');
@@ -802,8 +802,8 @@ async function renderDashboard(){
     <div><div class="portal-label">FRESHY WATER <i></i> งานสารบรรณดิจิทัล</div>
       <h1>ภาพรวมคลังเอกสาร</h1><p>${esc(account.fullname)} · ${esc(account.department)}</p>
       <div class="portal-actions">
-        <button type="button" class="btn portal-white" onclick="go('scan')">${workspaceIcon('scan')} สแกนเอกสาร</button>
-        <button type="button" class="btn portal-clear" onclick="go('docs')">${workspaceIcon('docs')} เปิดคลังเอกสาร</button>
+        <button type="button" class="btn portal-white" data-liquid-glass="primary" data-glass-surface="blue" onclick="go('scan')">${workspaceIcon('scan')} สแกนเอกสาร</button>
+        <button type="button" class="btn portal-clear" data-liquid-glass="neutral" data-glass-surface="blue" onclick="go('docs')">${workspaceIcon('docs')} เปิดคลังเอกสาร</button>
       </div>
     </div><div class="welcome-mark" aria-hidden="true">${workspaceIcon('docs')}</div>
   </section><div id="dashboardReport" aria-busy="true"><p class="panel workspace-loading" role="status">กำลังโหลดภาพรวม…</p></div>`;
@@ -837,7 +837,7 @@ let docFilter={from:'',to:'',cat:'',fy:'',q:''};
 async function renderDocs(){
   const isAdmin=SESSION.role==='Admin';
   $('content').innerHTML=`<div class="panel">
-    <div class="flex-between mb"><h3 style="margin:0;display:inline-block">${isAdmin?'สรุปรายการเอกสารทั้งหมด':'เอกสารของฉัน'}</h3><button class="btn btn-primary" onclick="openDocForm()">+ เพิ่มเอกสาร</button></div>
+    <div class="flex-between mb"><h3 style="margin:0;display:inline-block">${isAdmin?'สรุปรายการเอกสารทั้งหมด':'เอกสารของฉัน'}</h3><button class="btn btn-primary" data-liquid-glass="primary" onclick="openDocForm()">+ เพิ่มเอกสาร</button></div>
     <div class="filters">
       <div><label for="docsFrom">จากวันที่</label><input id="docsFrom" type="date" value="${esc(docFilter.from)}" onchange="docFilter.from=this.value;renderDocTable()"></div>
       <div><label for="docsTo">ถึงวันที่</label><input id="docsTo" type="date" value="${esc(docFilter.to)}" onchange="docFilter.to=this.value;renderDocTable()"></div>
@@ -1423,7 +1423,7 @@ function openModal(title,bodyHTML,footers,gold){
   $('modalHead').classList.toggle('gold',!!gold);
   $('modalBody').innerHTML=bodyHTML;
   const ft=footers||[{t:'ปิด',cls:'btn-outline',fn:closeModal}];
-  $('modalFoot').innerHTML=ft.map((f,i)=>`<button class="btn ${f.cls}" data-fidx="${i}">${f.t}</button>`).join('');
+  $('modalFoot').innerHTML=ft.map((f,i)=>`<button class="btn ${f.cls}" ${f.cls === "btn-primary" ? 'data-liquid-glass="primary"' : ''} data-fidx="${i}">${f.t}</button>`).join('');
   $('modalFoot').querySelectorAll('button').forEach((b,i)=>b.onclick=ft[i]?.fn||closeModal);
   $('modalMask').classList.add('show');
   $('modalBox').querySelector('.x').focus();

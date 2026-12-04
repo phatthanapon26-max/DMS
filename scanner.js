@@ -150,7 +150,7 @@
           <input name="passphrase" type="password" autocomplete="off" minlength="12" maxlength="256" required></label>
           <label class="scan-field" data-scan="vault-confirm" hidden>ยืนยันรหัสผ่านคลัง
           <input name="confirmation" type="password" autocomplete="off" minlength="12" maxlength="256"></label>
-          <button class="scan-button primary" data-scan="vault-submit" type="submit">ปลดล็อกคลัง</button></form>
+          <button class="scan-button primary" data-liquid-glass="primary" data-scan="vault-submit" type="submit">ปลดล็อกคลัง</button></form>
         </section>`}
         <div class="scan-grid" data-scan="vault-workspace" ${secret ? '' : 'hidden'}>
           <section class="scan-card" aria-labelledby="scan-camera-heading" data-scan="camera-card">
@@ -189,19 +189,19 @@
                   `<button type="button" data-corner="${index}" aria-label="ปรับมุม${corner}"></button>`).join('')}
               </div>
               <div class="scan-actions">
-                <button type="button" class="scan-button primary" data-scan="crop-apply">ตัดตามกรอบ</button>
+                <button type="button" class="scan-button primary" data-liquid-glass="primary" data-scan="crop-apply">ตัดตามกรอบ</button>
                 <button type="button" class="scan-button" data-scan="crop-cancel">ยกเลิก</button>
               </div>
             </div>
             <div class="scan-status" data-scan="status" role="status">เปิดกล้องหรือเลือกภาพเอกสารจากเครื่อง</div>
             <div class="scan-actions">
-              <button class="scan-button primary" data-scan="start">${cameraIcon}<span>เปิดกล้อง</span></button>
-              <button class="scan-button primary" data-scan="shutter" hidden>ถ่ายตอนนี้</button>
+              <button class="scan-button primary" data-liquid-glass="primary" data-scan="start">${cameraIcon}<span>เปิดกล้อง</span></button>
+              <button class="scan-button primary" data-liquid-glass="primary" data-scan="shutter" hidden>ถ่ายตอนนี้</button>
               <button class="scan-button" data-scan="stop" hidden>ปิดกล้อง</button>
-              <button class="scan-button" data-scan="pick">เลือกภาพจากเครื่อง</button>
+              <button class="scan-button" data-liquid-glass="neutral" data-scan="pick">เลือกภาพจากเครื่อง</button>
               <button class="scan-button" data-scan="next" hidden>สแกนหน้าถัดไป</button>
               <button class="scan-button" data-scan="crop" hidden>ปรับมุมกระดาษ</button>
-              <button class="scan-button primary" data-scan="register-jump" hidden>ตรวจและลงทะเบียน</button>
+              <button class="scan-button primary" data-liquid-glass="primary" data-scan="register-jump" hidden>ตรวจและลงทะเบียน</button>
               <input data-scan="file" type="file" accept="image/*" hidden ${secret ? 'capture="environment"' : ''}>
             </div>
           </section>
@@ -217,7 +217,7 @@
                 <label class="scan-field">เลขที่หนังสือ<input name="number" maxlength="80" placeholder="ถ้ามี"></label>
                 <label class="scan-field">วันที่เอกสาร<input type="date" name="date"></label>
               </div>
-              <button class="scan-button primary scan-submit" data-scan="save" type="submit" disabled>บันทึกเข้าทะเบียนสแกน</button>
+              <button class="scan-button primary scan-submit" data-liquid-glass="primary" data-scan="save" type="submit" disabled>บันทึกเข้าทะเบียนสแกน</button>
             </form>
             <p class="scan-note">ไฟล์และข้อมูลทะเบียนเข้ารหัสในเบราว์เซอร์เครื่องนี้ ไฟล์ JPG หรือ PDF ที่ดาวน์โหลดออกไปเป็นไฟล์ปกติ</p>
           </section>
