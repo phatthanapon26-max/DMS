@@ -304,10 +304,11 @@ tr:hover td{background:#eef4fb}
           <div class="portal-label">FRESHY WATER <i></i> งานสารบรรณดิจิทัล</div>
           <h1>คลังเอกสาร<br>เฟรชชี่ วอเตอร์</h1>
           <p data-legacy-docs>ค้นหาหนังสือและเอกสาร หรือเข้าสู่ระบบเพื่อสแกน จัดเก็บ และลงทะเบียน</p>
-          <p data-production-docs hidden>ค้นหาเอกสารตามสิทธิ์ เปิดคลังใบส่งน้ำ หรือสแกนเอกสารเข้าระบบ</p>
+          <p data-production-docs hidden>จัดเก็บและค้นหาเอกสารโรงน้ำตามสิทธิ์ สแกนจากมือถือ และเปิดคลังใบส่งน้ำหรือทะเบียนทรัพย์สิน</p>
           <div class="portal-actions">
             <button class="btn portal-white" data-legacy-docs onclick="openLogin('scan')">เริ่มสแกนเอกสาร</button>
-            <a class="btn portal-white" data-production-docs hidden href="https://freshy-water-scan-center.phatthanapon26.chatgpt.site/">เริ่มสแกนเอกสาร</a>
+            <a class="btn portal-white" data-production-docs hidden href="/scan">เริ่มสแกนเอกสาร</a>
+            <a class="btn portal-clear" data-production-docs hidden href="/library">คลังเอกสารโรงน้ำ</a>
             <a class="btn portal-white" href="/asset-register">เอกสารทะเบียนทรัพย์สิน</a>
             <button class="btn portal-clear" data-legacy-docs onclick="focusPublicSearch()">ค้นหาในคลัง</button>
             
@@ -339,7 +340,8 @@ tr:hover td{background:#eef4fb}
         <div class="section-heading"><h2 id="productionLibraryHeading">เปิดคลังงานเอกสาร</h2></div>
         <p>เข้าสู่ระบบของคลังที่ต้องการด้วยบัญชีที่ได้รับสิทธิ์</p>
         <div class="portal-actions">
-          <a class="btn btn-primary" href="/asset-register">ค้นหา PDF และเอกสารสแกน</a>
+          <a class="btn btn-primary" href="/library">เปิดคลังเอกสารโรงน้ำ</a>
+          <a class="btn btn-outline" href="/asset-register">ค้นหาเอกสารทะเบียนทรัพย์สิน</a>
           <a class="btn btn-outline" href="https://archive.freshywater.in.th/">ค้นหาใบส่งน้ำ</a>
         </div>
       </section>
@@ -362,7 +364,7 @@ tr:hover td{background:#eef4fb}
         </div>
         <div data-production-docs hidden>
           <p>เปิดทะเบียนทรัพย์สินเพื่อยืนยันบัญชี แล้วกลับมาค้นหา เปิด หรือดาวน์โหลด PDF ในคลังเอกสาร</p>
-          <p>ใช้คลังใบส่งน้ำเพื่อค้นหาเอกสารจัดส่ง และเปิดศูนย์สแกนเพื่อถ่ายภาพหรืออัปโหลดเอกสารตามสิทธิ์</p>
+          <p>เปิดคลังเอกสารโรงน้ำเพื่อจัดหมวดหมู่ ค้นหาและตรวจสอบทะเบียน ใช้เมนูสแกนเพื่อจับคู่กล้องมือถือหรือนำเข้า PDF และภาพ</p>
         </div>
       </div>
     </div>
