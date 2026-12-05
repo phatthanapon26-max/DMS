@@ -1,0 +1,107 @@
+body {
+  margin: 0;
+  font-family: Sarabun, system-ui, sans-serif;
+}
+
+.demo {
+  --demo-matte: #eff7fc;
+  --demo-ink: #163855;
+  --demo-subtitle: #325e77;
+  --demo-panel: #f9fdff;
+  --demo-edge: #c7e5f6;
+  --demo-wash: linear-gradient(110deg, #f9fdff 12%, #f9fdfff5 37%, #e9faff85 76%, #def6ff24);
+  min-height: 100svh;
+  padding: clamp(19px, 5vw, 64px);
+  background: var(--demo-matte);
+  color: var(--demo-ink);
+}
+
+.demo.dark {
+  --demo-matte: #0d1926;
+  --demo-ink: #f1faff;
+  --demo-subtitle: #c1d8e8;
+  --demo-panel: #142a3d;
+  --demo-edge: #3b617e;
+  --demo-wash: linear-gradient(110deg, #142a3d 12%, #142a3df5 39%, #142a3d99 74%, #142a3d4d);
+}
+
+.demo-shell {
+  max-width: 1040px;
+  margin-inline: auto;
+}
+
+.demo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 28px;
+}
+
+.demo-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: inherit;
+  font-weight: 800;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.demo-theme {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--demo-edge);
+  border-radius: 50%;
+  background: var(--demo-panel);
+  color: inherit;
+  cursor: pointer;
+}
+
+.demo-theme:focus-visible,
+.demo-brand:focus-visible,
+.demo-credit:focus-visible {
+  outline: 2px solid var(--lg-breadcrumb-focus);
+  outline-offset: 3px;
+}
+
+.demo-card {
+  display: flex;
+  min-height: 360px;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(18px, 5vw, 55px);
+  border: 1px solid var(--demo-edge);
+  border-radius: 26px;
+  background: var(--demo-wash), url("./water-ripples.jpg") center / cover, var(--demo-panel);
+  box-shadow: 0 20px 48px #13658c1a;
+}
+
+.demo-heading {
+  margin-block: auto;
+  padding-block: 28px;
+}
+
+.demo-heading h1 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 5vw, 53px);
+  line-height: 1.17;
+  font-weight: 800;
+}
+
+.demo-heading p {
+  margin: 0;
+  max-width: 45ch;
+  font-size: clamp(15px, 2.5vw, 18px);
+  color: var(--demo-subtitle);
+}
+
+.demo-credit {
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: var(--demo-panel);
+  color: var(--demo-subtitle);
+  font-size: 12px;
+}
