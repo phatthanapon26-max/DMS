@@ -240,7 +240,11 @@ tr:hover td{background:#eef4fb}
 <script defer src="/scanner.js?v=dms-workspace-3"></script>
 <style>
 .asset-register-standalone {max-width:1020px;margin:36px auto;padding:0 18px}
-.asset-register-standalone>a {display:inline-flex;margin-bottom:15px;color:var(--navy);font-weight:700}
+freshy-liquid-breadcrumb {display:block;margin-bottom:12px}
+freshy-liquid-breadcrumb>nav ol {display:flex;align-items:center;flex-wrap:wrap;gap:8px;list-style:none;margin:0;padding:0;font-size:14px;color:#173956}
+freshy-liquid-breadcrumb>nav a {display:inline-flex;align-items:center;min-height:44px;color:#175481}
+freshy-liquid-breadcrumb>nav li+li::before {content:"›" / "";margin-inline-end:8px;color:#527593}
+@media print {freshy-liquid-breadcrumb {display:none}}
 .asset-register-panel {color:var(--text);overflow-wrap:anywhere}
 .asset-register-panel h2 {margin:0 0 3px;color:var(--navy);font-size:23px}
 .asset-register-panel [hidden] {display:none}
@@ -1456,7 +1460,17 @@ $('modalMask').addEventListener('keydown',event=>{
   renderPubDocs();
 })();
 </script>
-<main class="asset-register-standalone" id="assetRegisterStandalone" hidden><a href="/">‹ กลับกองคลังเอกสาร</a><div data-asset-register></div></main>
+<main class="asset-register-standalone" id="assetRegisterStandalone" hidden>
+  <freshy-liquid-breadcrumb>
+    <nav aria-label="เส้นทางนำทาง">
+      <ol role="list">
+        <li><a href="/">คลังเอกสาร</a></li>
+        <li aria-current="page">ทะเบียนทรัพย์สิน</li>
+      </ol>
+    </nav>
+  </freshy-liquid-breadcrumb>
+  <div data-asset-register></div>
+</main>
 <script>
 (() => {
   const assetOrigin='https://assets.freshywater.in.th';
@@ -1596,6 +1610,9 @@ $('modalMask').addEventListener('keydown',event=>{
     document.querySelector('#pubView').hidden=true;
     const standalone=document.querySelector('#assetRegisterStandalone');
     standalone.hidden=false;
+    const breadcrumb=document.createElement('script');
+    breadcrumb.src='/freshy-app/liquid-breadcrumb.js';
+    document.head.append(breadcrumb);
     mount(standalone.querySelector('[data-asset-register]'));
   }
 })();
