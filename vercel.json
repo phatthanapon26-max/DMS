@@ -82,7 +82,7 @@
       }
     },
     {
-      "src": "/freshy-app/(install\\.(?:js|css)|liquid-tabs\\.js|(?:apple-touch-icon|icon-192|icon-512|icon-maskable-512)\\.png)",
+      "src": "/freshy-app/(install\\.(?:js|css)|liquid-(?:tabs|breadcrumb)\\.js|(?:apple-touch-icon|icon-192|icon-512|icon-maskable-512)\\.png)",
       "dest": "/freshy-app/$1"
     },
     {
