@@ -39,7 +39,7 @@
   ],
   "routes": [
     {
-      "src": "/(scan|library)",
+      "src": "/(scan|library)/?",
       "status": 307,
       "headers": {
         "Location": "https://freshy-water-scan-center.phatthanapon26.chatgpt.site/$1"

@@ -511,7 +511,32 @@ function seedLS(){
   };
   lsSave(d);
 }
+// A successful HTTP status alone does not confirm that the intended row changed.
+function validDocumentId(id){
+  return ['string','number'].includes(typeof id)&&/^[1-9]\d*$/.test(String(id))&&Number.isSafeInteger(Number(id));
+}
+function confirmedDocument(rows,id){
+  if(!Array.isArray(rows)||rows.length!==1)return null;
+  const row=rows[0];
+  if(!validDocumentId(row?.id))return null;
+  return id==null||String(row.id)===String(id)?row:null;
+}
+const documentFailure=()=>({ok:false,error:'DOCUMENT_STORAGE_UNAVAILABLE'});
 const API={
+  async getDocument(id){
+    // An edit must never start with a sample or a cached copy of another record.
+    if(!validDocumentId(id))return null;
+    try{
+      if(sb){
+        const {data,error}=await sb.from('docs').select('*').eq('id',Number(id));
+        return error?null:confirmedDocument(data,id);
+      }
+      const r=await fetch('/api/docs',{cache:'no-store'});
+      if(!r.ok)return null;
+      const rows=await r.json();
+      return confirmedDocument(rows.filter(row=>String(row.id)===String(id)),id);
+    }catch{return null}
+  },
   async get(path){
     const key=path.replace('/','');
     if(sb){
@@ -519,8 +544,9 @@ const API={
         if(key==='settings'){const{data}=await sb.from('settings').select('*').eq('id','main');return (data&&data[0])?data[0].value:defaultSettings();}
         const{data,error}=await sb.from(key).select('*');
         if(error)throw error;
+        if(key==='docs'&&!Array.isArray(data))return null;
         return data||[];
-      }catch(e){ /* fall through to local */ }
+      }catch(e){if(key==='docs')return null;}
     }
     try{const r=await fetch('/api'+path);if(!r.ok)throw 0;return await r.json()}
     catch(e){useServer=false;const d=lsDB();const v=d[key];if(key==='settings')return (v&&!Array.isArray(v))?v:defaultSettings();return v||[]}
@@ -532,8 +558,9 @@ const API={
         if(key==='settings'){await sb.from('settings').upsert({id:'main',value:body});return {ok:true};}
         const{data,error}=await sb.from(key).insert(body).select();
         if(error)throw error;
+        if(key==='docs'&&!confirmedDocument(data,body.id))return documentFailure();
         return {ok:true,item:data[0]};
-      }catch(e){ /* fall through */ }
+      }catch(e){if(key==='docs')return documentFailure();}
     }
     try{const r=await fetch('/api'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw 0;return await r.json()}
     catch(e){if(key==='docs')return {ok:false,error:'DOCUMENT_STORAGE_UNAVAILABLE'};const d=lsDB();const item={id:Date.now(),...body};(d[key]=d[key]||[]).push(item);lsSave(d);return {ok:true,item}}
@@ -543,10 +570,13 @@ const API={
     if(sb){
       try{
         if(store==='settings'){await sb.from('settings').upsert({id:'main',value:body});return {ok:true};}
-        const{error}=await sb.from(store).update(body).eq('id',Number(id));
+        if(store==='docs'&&!validDocumentId(id))return documentFailure();
+        const query=sb.from(store).update(body).eq('id',Number(id));
+        const{data,error}=await (store==='docs'?query.select('id'):query);
         if(error)throw error;
+        if(store==='docs'&&!confirmedDocument(data,id))return documentFailure();
         return {ok:true};
-      }catch(e){ /* fall through */ }
+      }catch(e){if(store==='docs')return documentFailure();}
     }
     try{const r=await fetch('/api'+path,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw 0;return await r.json()}
     catch(e){if(store==='docs')return {ok:false,error:'DOCUMENT_STORAGE_UNAVAILABLE'};const d=lsDB();const arr=d[store]||[];const i=arr.findIndex(x=>String(x.id)===String(id));if(i>=0)arr[i]={...arr[i],...body};lsSave(d);return {ok:true}}
@@ -554,7 +584,14 @@ const API={
   async del(path){
     const[store,id]=path.split('/').filter(Boolean);
     if(sb){
-      try{const{error}=await sb.from(store).delete().eq('id',Number(id));if(error)throw error;return {ok:true};}catch(e){ /* fall through */ }
+      try{
+        if(store==='docs'&&!validDocumentId(id))return documentFailure();
+        const query=sb.from(store).delete().eq('id',Number(id));
+        const{data,error}=await (store==='docs'?query.select('id'):query);
+        if(error)throw error;
+        if(store==='docs'&&!confirmedDocument(data,id))return documentFailure();
+        return {ok:true};
+      }catch(e){if(store==='docs')return documentFailure();}
     }
     try{const r=await fetch('/api'+path,{method:'DELETE'});if(!r.ok)throw 0;return await r.json()}
     catch(e){if(store==='docs')return {ok:false,error:'DOCUMENT_STORAGE_UNAVAILABLE'};const d=lsDB();d[store]=(d[store]||[]).filter(x=>String(x.id)!==String(id));lsSave(d);return {ok:true}}
@@ -572,7 +609,7 @@ const API={
           out.push({id:fn,name:f.name,size:f.size,type:f.type,url:pub.publicUrl});
         }
         return {ok:true,files:out};
-      }catch(e){ /* fall through to base64 */ }
+      }catch(e){return {ok:false,files:[]};}
     }
     try{const r=await fetch('/api/upload',{method:'POST',body:formData});if(!r.ok)throw 0;return await r.json()}
     catch(e){return {ok:false,files:[]}}
@@ -626,6 +663,7 @@ async function renderPubDocs(){
   const revision = ++publicSearchVersion;
   const docs=await API.get('/docs');
   if(revision!==publicSearchVersion)return;
+  if(!docs){$('publicResultCount').textContent='โหลดคลังเอกสารไม่ได้';$('pubDocsWrap').textContent='ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง';return;}
   const q=($('pubSearch').value||'').toLowerCase();
   const cat=$('pubCat').value, fy=$('pubFY').value;
   // populate category filter once
@@ -646,7 +684,7 @@ async function renderPubDocs(){
   </tbody></table></div>`;
 }
 async function pubPreview(id){
-  const docs=await API.get('/docs');const d=docs.find(x=>x.id===id);if(!d)return;
+  const docs=await API.get('/docs');const d=docs?.find(x=>x.id===id);if(!d)return missingDocument();
   if(d.confidential){const{value:pw}=await Swal.fire({title:'เอกสารสำคัญ (ลับ)',html:'กรุณากรอกรหัสผ่านเอกสาร',input:'password',showCancelButton:true,confirmButtonColor:'#1a3f6f'});if(pw!==d.password)return Swal.fire({icon:'error',title:'รหัสผ่านไม่ถูกต้อง'})}
   const f=(d.files||[])[0];
   let inner='';
@@ -655,7 +693,7 @@ async function pubPreview(id){
   else inner=`<div class="unsup"><div class="big">▤</div><b>เอกสารนี้ยังไม่มีไฟล์แนบ หรือนามสกุลไม่รองรับการแสดงตัวอย่าง</b><div class="text-muted mt">เลขที่ ${esc(d.docNo)} · ประเภท ${esc(d.category)}</div><div class="mt"><button class="btn btn-primary btn-sm" onclick="pubDownload(${d.id})">ดาวน์โหลด</button></div></div>`;
   openModal('ดูตัวอย่าง — '+esc(d.subject),`<div class="preview-box">${inner}</div><div class="text-muted mt">ผู้ใช้ทั่วไปสามารถดูและดาวน์โหลดได้เท่านั้น ไม่สามารถแก้ไขหรือลบไฟล์ได้</div>`,[{t:'ดาวน์โหลด PDF',cls:'btn-gold',fn:()=>pubDownload(id)},{t:'ปิด',cls:'btn-outline',fn:closeModal}]);
 }
-function pubDownload(id){API.get('/docs').then(docs=>{const d=docs.find(x=>x.id===id);const f=(d?.files||[])[0];if(f&&(f.url||f.data)){const a=document.createElement('a');a.href=f.url||f.data;a.download=f.name;a.click()}else Swal.fire({icon:'info',title:'ไม่มีไฟล์แนบ'})})}
+function pubDownload(id){API.get('/docs').then(docs=>{if(!docs)return missingDocument();const d=docs.find(x=>x.id===id);const f=(d?.files||[])[0];if(f&&(f.url||f.data)){const a=document.createElement('a');a.href=f.url||f.data;a.download=f.name;a.click()}else Swal.fire({icon:'info',title:'ไม่มีไฟล์แนบ'})})}
 
 /* ---------- Login ---------- */
 let loginNext = 'dashboard';
@@ -816,6 +854,7 @@ async function renderDashboard(){
   const report=$('dashboardReport');
   const [docs,users]=await Promise.all([API.get('/docs'),API.get('/users')]);
   if(!report.isConnected||account!==SESSION||currentView!=='dashboard')return;
+  if(!docs){report.setAttribute('aria-busy','false');report.textContent='โหลดข้อมูลคลังเอกสารไม่ได้ กรุณาลองอีกครั้ง';return;}
   const isAdmin=account.role==='Admin';
   const myDocs=isAdmin?docs:docs.filter(d=>d.ownerId===SESSION.id);
   const byCat={};docs.forEach(d=>byCat[d.category]=(byCat[d.category]||0)+1);
@@ -868,6 +907,7 @@ async function renderDocTable(){
   const version=++docTableVersion;
   const [allDocs,users]=await Promise.all([API.get('/docs'),API.get('/users')]);
   if(!table.isConnected||account!==SESSION||currentView!=='docs'||version!==docTableVersion)return;
+  if(!allDocs){table.textContent='โหลดข้อมูลคลังเอกสารไม่ได้ กรุณาลองอีกครั้ง';return;}
   let docs=account.role==='Admin'?allDocs:allDocs.filter(d=>d.ownerId===account.id);
   const f=docFilter;
   if(f.from)docs=docs.filter(d=>d.signDate>=f.from);
@@ -892,8 +932,12 @@ async function renderDocTable(){
       </td></tr>`}).join(''):'<tr><td colspan="9" class="empty"><div class="big">▤</div>ไม่พบเอกสาร</td></tr>'}
   </tbody></table></div>`;
 }
+function missingDocument(){
+  return Swal.fire({icon:'warning',title:'เปิดเอกสารไม่ได้',text:'ไม่พบรายการหรือเชื่อมต่อคลังเอกสารไม่ได้ กรุณาตรวจสอบแล้วลองอีกครั้ง'});
+}
 async function openDocForm(id){
-  const d=id?(await API.get('/docs')).find(x=>x.id===id):null;
+  const d=id?await API.getDocument(id):null;
+  if(id&&!d)return missingDocument();
   pendingFiles=d&&d.files?d.files.slice():[];
   openModal(d?'แก้ไขเอกสาร':'เพิ่มเอกสารใหม่',`<div class="form-grid">
     <div class="fg"><label>เลขที่หนังสือ (คงเลข 0 นำหน้า)</label><input id="dfNo" value="${esc(d?.docNo||'')}" placeholder="เช่น 0012/2569"></div>
@@ -911,7 +955,12 @@ async function openDocForm(id){
       </div>
       <input type="file" id="dfFiles" multiple style="display:none" onchange="addPendingFiles(this.files)">
       <div class="file-list" id="pendingList"></div>
-    </div></div>`,[{t:'บันทึก',cls:'btn-primary',fn:()=>saveDoc(id)}]);
+    </div></div>`,[{t:'บันทึก',cls:'btn-primary',fn:()=>saveDoc(id,d)}]);
+  if(d?.fiscalYear){
+    const year=String(d.fiscalYear),select=$('dfFY');
+    if(![...select.options].some(o=>o.value===year))select.add(new Option(year,year));
+    select.value=year;
+  }
   renderPending();
   const dz=$('dropzone');
   dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag')};
@@ -934,19 +983,30 @@ async function addPendingFiles(flist){
   finally{showSpin(false);}
 }
 function renderPending(){$('pendingList').innerHTML=pendingFiles.map((f,i)=>`<div class="file-item"><span>▤</span><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(f.name)}</span><span class="text-muted">${(f.size/1024).toFixed(1)} KB</span><button class="rm" onclick="pendingFiles.splice(${i},1);renderPending()">×</button></div>`).join('')}
-async function saveDoc(id){
+function documentSnapshot(doc){
+  const {docNo,subject,signDate,fiscalYear,category,department,files,confidential,password}=doc;
+  return {docNo,subject,signDate,fiscalYear,category,department,files,confidential,password};
+}
+async function saveDoc(id,opened){
   const docNo=$('dfNo').value.trim(),subject=$('dfSubject').value.trim(),signDate=$('dfDate').value;
   if(!docNo||!subject)return Swal.fire({icon:'warning',title:'กรุณากรอกเลขที่หนังสือและชื่อเรื่อง'});
   const confidential=$('dfConf').checked,password=$('dfPass').value.trim();
   if(confidential&&!password)return Swal.fire({icon:'warning',title:'เอกสารสำคัญจำเป็นต้องมีรหัสผ่าน'});
   showSpin(true);
   let old=null;
-  if(id){old=(await API.get('/docs')).find(x=>String(x.id)===String(id))}
-  const snap=old?{action:'แก้ไขข้อมูล',by:SESSION.fullname,at:Date.now(),snapshot:{docNo:old.docNo,subject:old.subject,signDate:old.signDate,fiscalYear:old.fiscalYear,category:old.category,department:old.department,files:old.files,confidential:old.confidential,password:old.password}}:{action:'สร้างเอกสาร',by:SESSION.fullname,at:Date.now()};
+  if(id){
+    old=await API.getDocument(id);
+    if(!old){showSpin(false);return missingDocument();}
+    if(opened&&JSON.stringify(old)!==JSON.stringify(opened)){
+      showSpin(false);
+      return Swal.fire({icon:'warning',title:'มีการแก้ไขเอกสารระหว่างเปิดฟอร์ม',text:'ข้อมูลในฟอร์มยังอยู่ กรุณาตรวจสอบฉบับล่าสุดก่อนบันทึก'});
+    }
+  }
+  const snap=old?{action:'แก้ไขข้อมูล',by:SESSION.fullname,at:Date.now(),snapshot:documentSnapshot(old)}:{action:'สร้างเอกสาร',by:SESSION.fullname,at:Date.now()};
   const payload={docNo,subject,signDate,fiscalYear:$('dfFY').value,category:$('dfCat').value,department:$('dfDept').value,files:pendingFiles,confidential,password,history:[...(old?.history||[]),snap]};
   let result;
   try{if(id){result=await API.put('/docs/'+id,payload)}else{payload.ownerId=SESSION.id;result=await API.post('/docs',payload)}}catch(e){result=null;}
-  if(result?.ok!==true){showSpin(false);await Swal.fire({icon:'error',title:'ยังไม่ได้บันทึกเอกสาร',text:'ระบบจัดเก็บข้อมูลไม่ตอบรับ กรุณาตรวจสอบการเชื่อมต่อ ข้อมูลในแบบฟอร์มยังอยู่'});return;}
+  if(result?.ok!==true){showSpin(false);await Swal.fire({icon:'error',title:'ยังยืนยันการบันทึกไม่ได้',text:'ข้อมูลในแบบฟอร์มยังอยู่ กรุณาตรวจในคลังเอกสารก่อนบันทึกซ้ำ'});return;}
   showSpin(false);closeModal();Swal.fire({icon:'success',title:'บันทึกสำเร็จ',timer:1100,showConfirmButton:false});renderDocTable();
 }
 function deleteDoc(id){
@@ -957,25 +1017,30 @@ function deleteDoc(id){
   });
 }
 async function viewHistory(id){
-  const d=(await API.get('/docs')).find(x=>x.id===id);
+  const d=await API.getDocument(id);if(!d)return missingDocument();
   const hist=(d.history||[]).slice().reverse().map(h=>`<div style="padding:9px 13px;border-left:3px solid var(--gold);background:#fbf5e2;border-radius:0 7px 7px 0;margin-bottom:7px;font-size:13px"><b>${esc(h.action)}</b> — ${esc(h.by)}<div class="text-muted" style="margin-top:3px">${new Date(h.at).toLocaleString('th-TH')}</div>${(SESSION.role==='Admin'&&h.snapshot)?`<div style="margin-top:6px"><button class="btn btn-sm" style="background:#b91c1c;color:#fff;border:none;padding:4px 10px;border-radius:5px;font-size:11px" onclick="restoreDocVersion(${d.id},${(d.history||[]).indexOf(h)})">กู้คืนเวอร์ชันนี้</button></div>`:''}</div>`).join('')||'<div class="empty">ไม่มีประวัติ';
   openModal('ประวัติการแก้ไข — '+esc(d.docNo),hist,[]);
 }
 /* แอดมินกู้คืนเวอร์ชันเอกสาร (ย้อนกลับการแก้ไข) */
 async function restoreDocVersion(docId,histIdx){
-  const docs=await API.get('/docs');const d=docs.find(x=>String(x.id)===String(docId));if(!d)return;
+  const d=await API.getDocument(docId);if(!d)return missingDocument();
   const h=(d.history||[])[histIdx];if(!h||!h.snapshot)return;
   Swal.fire({title:'กู้คืนเวอร์ชันเอกสาร?',text:'จะย้อนกลับไปยังเวอร์ชันเมื่อ '+new Date(h.at).toLocaleString('th-TH'),icon:'warning',showCancelButton:true,confirmButtonText:'กู้คืน',cancelButtonText:'ยกเลิก'}).then(async r=>{
     if(!r.isConfirmed)return;showSpin(true);
-    const snap=h.snapshot;
-    const payload={...snap,history:[...(d.history||[]),{action:'กู้คืนเวอร์ชัน (ย้อนกลับ)',by:SESSION.fullname,at:Date.now()}]};
+    const latest=await API.getDocument(docId);
+    if(!latest||JSON.stringify(latest)!==JSON.stringify(d)){
+      showSpin(false);
+      return Swal.fire({icon:'warning',title:'ยังไม่ได้กู้คืนเอกสาร',text:'กรุณาเปิดประวัติฉบับล่าสุดแล้วลองใหม่'});
+    }
+    const snap=documentSnapshot(h.snapshot);
+    const payload={...snap,history:[...(d.history||[]),{action:'กู้คืนเวอร์ชัน (ย้อนกลับ)',by:SESSION.fullname,at:Date.now(),snapshot:documentSnapshot(d)}]};
     let result;try{result=await API.put('/docs/'+docId,payload)}catch(e){result=null;}
     if(result?.ok!==true){showSpin(false);await Swal.fire({icon:'error',title:'ยังยืนยันการกู้คืนไม่ได้'});return;}
     showSpin(false);closeModal();Swal.fire({icon:'success',title:'กู้คืนสำเร็จ',timer:1100,showConfirmButton:false});renderDocTable();
   });
 }
 async function previewDoc(id){
-  const d=(await API.get('/docs')).find(x=>x.id===id);if(!d)return;
+  const d=(await API.get('/docs'))?.find(x=>x.id===id);if(!d)return missingDocument();
   if(d.confidential){const{value:pw}=await Swal.fire({title:'เอกสารสำคัญ (ลับ)',html:'ไฟล์ฉบับนี้มีการป้องกัน ไม่สามารถให้ผู้ใดเปิดโดยมิชอบได้<br>กรุณากรอกรหัสผ่านเอกสาร',input:'password',showCancelButton:true,confirmButtonColor:'#1a3f6f'});if(pw!==d.password)return Swal.fire({icon:'error',title:'รหัสผ่านไม่ถูกต้อง'})}
   const f=(d.files||[])[0];let inner='';
   if(f&&(f.type||'').includes('pdf'))inner=`<iframe src="${f.url||f.data}"></iframe>`;
@@ -985,7 +1050,7 @@ async function previewDoc(id){
   openModal('ดูตัวอย่าง — '+esc(d.subject),`<div class="preview-box">${inner}</div>${d.files&&d.files.length>1?`<div class="text-muted mt">มีไฟล์แนบทั้งหมด ${d.files.length} ไฟล์ (แสดงไฟล์แรก)</div>`:''}`,
     f?[{t:'ดาวน์โหลด',cls:'btn-gold',fn:()=>downloadFile(f.id)},{t:'ปิด',cls:'btn-outline',fn:closeModal}]:[{t:'ปิด',cls:'btn-outline',fn:closeModal}]);
 }
-function downloadFile(fid){API.get('/docs').then(docs=>{for(const d of docs){const f=(d.files||[]).find(x=>x.id===fid);if(f){const a=document.createElement('a');a.href=f.url||f.data;a.download=f.name;a.click();return}}})}
+function downloadFile(fid){API.get('/docs').then(docs=>{if(!docs)return missingDocument();for(const d of docs){const f=(d.files||[]).find(x=>x.id===fid);if(f){const a=document.createElement('a');a.href=f.url||f.data;a.download=f.name;a.click();return}}})}
 
 /* ==================== SCAN ==================== */
 function renderScan(view){
