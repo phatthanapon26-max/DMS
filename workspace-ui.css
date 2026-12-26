@@ -230,3 +230,24 @@ tr:hover td{background:#edf6ff}
   #portalLoginForm input { min-height: 46px; font-size: 16px; }
   #portalLoginForm :is(input, button):focus-visible { outline: 2px solid #267ad7; outline-offset: 3px; }
 }
+
+/* Mobile navigation: all existing destinations remain in the side menu. */
+.workspace-group-toggle{display:none}
+@media screen and (max-width:900px){
+  #appView .mobile-dock{display:none!important}
+  #appView .topbar .net-status:not(.off){display:none!important}
+  #appView .topbar,body:has(.scan-page) #appView .topbar{
+    display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:8px;
+    min-height:62px;padding:9px 12px;align-items:center
+  }
+  #appView .topbar h2{min-width:0;font-size:16px;line-height:1.4;overflow-wrap:anywhere}
+  #appView .topbar .hamburger,#appView .topbar .notif-btn{min-height:44px}
+  #appView .topbar .notif-btn{font-size:13px;white-space:nowrap;padding:7px 10px}
+  #appView .topbar .net-status.off{grid-column:2 / -1;justify-self:start}
+  #appView .content,body:has(.scan-page) #appView .content{padding-bottom:calc(22px + env(safe-area-inset-bottom))}
+  .workspace-desktop-heading{display:none}
+  .workspace-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:48px;padding:10px 12px;margin:4px 0;color:#214667;background:#edf5fd;border-radius:12px;text-align:left;font-size:14px;font-weight:700}
+  .workspace-group-toggle[aria-expanded="false"] + .workspace-group-items{display:none}
+  .workspace-group-toggle[aria-expanded="true"] span{transform:rotate(180deg)}
+  .workspace-group-items .side-item{min-height:46px;padding-left:15px}
+}

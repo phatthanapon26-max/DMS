@@ -231,7 +231,7 @@ tr:hover td{background:#eef4fb}
 }
 </style>
 <link rel="stylesheet" href="/scanner.css?v=dms-workspace-3">
-<link rel="stylesheet" href="/workspace-ui.css?v=1">
+<link rel="stylesheet" href="/workspace-ui.css?v=mobile-clean-1">
 <script defer src="/freshy-app/liquid-tabs.js"></script>
 <script defer src="/scanner-qr.js"></script>
 <script defer src="/scanner-pair.js?v=secure-1"></script>
@@ -262,8 +262,8 @@ freshy-liquid-breadcrumb>nav li+li::before {content:"›" / "";margin-inline-end
 </style>
 <meta name="apple-mobile-web-app-title" content="คลังเอกสาร">
 <link rel="manifest" href="/freshy-app/manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="/freshy-app/icon-192.png?v=20261226-v2">
-<link rel="apple-touch-icon" sizes="180x180" href="/freshy-app/apple-touch-icon.png?v=20261226-v2">
+<link rel="icon" type="image/png" sizes="192x192" href="/freshy-app/icon-192.png?v=20261226">
+<link rel="apple-touch-icon" sizes="180x180" href="/freshy-app/apple-touch-icon.png?v=20261226">
 <meta name="theme-color" content="#10294F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="/freshy-app/install.css">
@@ -794,9 +794,20 @@ function buildMenu(){
     {id:'users',ic:'☺',label:'จัดการผู้ใช้งาน',admin:true},
     {id:'settings',ic:'✦',label:'ตั้งค่าระบบ',admin:true},
   ];
-  $('sideMenu').innerHTML=items.map(x=>x.sec
-    ? `<div class="side-sec">${x.sec}</div>`
-    : `<button type="button" class="side-item" data-view="${x.id}" onclick="go('${x.id}')">${workspaceIcon(x.id)}<span>${x.label}</span></button>`).join('');
+  const groups=[];
+  for(const item of items){
+    if(item.sec)groups.push({label:item.sec,items:[]});
+    else groups.at(-1).items.push(item);
+  }
+  $('sideMenu').innerHTML=groups.map((group,i)=>`<section class="workspace-menu-group">
+    <div class="side-sec workspace-desktop-heading">${group.label}</div>
+    <button type="button" class="workspace-group-toggle" aria-expanded="${i===0}" aria-controls="workspaceGroup${i}">${group.label}<span aria-hidden="true">⌄</span></button>
+    <div class="workspace-group-items" id="workspaceGroup${i}">${group.items.map(x=>`<button type="button" class="side-item" data-view="${x.id}" onclick="go('${x.id}')">${workspaceIcon(x.id)}<span>${x.label}</span></button>`).join('')}</div>
+  </section>`).join('');
+  $('sideMenu').querySelectorAll('.workspace-group-toggle').forEach(button=>button.onclick=()=>{
+    const expanded=button.getAttribute('aria-expanded')==='true';
+    button.setAttribute('aria-expanded',String(!expanded));
+  });
   $('mobileDock').innerHTML=[['dashboard','ภาพรวม'],['scan','สแกน'],['docs','คลังเอกสาร']].map(([id,label])=>
     `<button type="button" data-view="${id}" onclick="go('${id}')">${workspaceIcon(id)}<span>${label}</span></button>`).join('')
     + `<button type="button" data-more aria-expanded="false" aria-controls="sidebar" onclick="toggleSidebar()">${workspaceIcon('menu')}<span>เมนู</span></button>`;
@@ -805,6 +816,7 @@ function setSidebar(open){
   $('sidebar').classList.toggle('open',open);
   $('overlay').classList.toggle('show',open);
   $('menuToggle').setAttribute('aria-expanded',String(open));
+  if(open) $('sideMenu').querySelector('.side-item.active')?.closest('.workspace-menu-group')?.querySelector('.workspace-group-toggle')?.setAttribute('aria-expanded','true');
   $('mobileDock').querySelector('[data-more]')?.setAttribute('aria-expanded',String(open));
 }
 function toggleSidebar(){setSidebar(!$('sidebar').classList.contains('open'))}
